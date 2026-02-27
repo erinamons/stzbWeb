@@ -1,0 +1,218 @@
+﻿@page "/warlord"
+@using stzbWeb.Models
+@using stzbWeb.Services
+@inject GeneralService GeneralService
+@inject NavigationManager Navigation
+
+<div class="warlord-header">
+    <h3>武将</h3>
+    <button class="filter-toggle" @onclick="ToggleFilterPanel">筛选</button>
+</div>
+
+@if (generals == null)
+{
+    <p>加载中...</p>
+}
+else if (generals.Count == 0)
+{
+    <p>没有武将数据</p>
+}
+else
+{
+    <div class="general-grid">
+        @foreach (var general in filteredGenerals ?? generals)
+        {
+            <div class="general-card" @onclick="() => NavigateToDetail(general.Id)">
+                <img class="general-image" src="@general.ImageUrl" alt="@general.Name" onerror="this.src='/images/default-general.png'" />
+                <div class="card-header">
+                    <span class="force-badge @(general.Force)">@general.Force</span>
+                    <span class="star">@(new string('★', general.Star))</span>
+                </div>
+                <div class="card-name">@general.Name</div>
+                <div class="card-info">
+                    <div class="info-row">
+                        <span>LV.@general.Level</span>
+                        <span>@general.Troop</span>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+<!-- 筛选面板 -->
+@if (showFilterPanel)
+{
+    <div class="filter-panel">
+        <div class="filter-header">
+            <span>筛选</span>
+            <button class="close-btn" @onclick="ToggleFilterPanel">✖</button>
+        </div>
+
+        <!-- 排序 -->
+        <div class="filter-group">
+            <label>排序：</label>
+            <div class="sort-bar">
+                <button class="sort-btn @(currentSort == SortBy.Level ? "active" : "")" @onclick="() => SetSort(SortBy.Level)">等级</button>
+                <button class="sort-btn @(currentSort == SortBy.ArmyType ? "active" : "")" @onclick="() => SetSort(SortBy.ArmyType)">兵种</button>
+                <button class="sort-btn @(currentSort == SortBy.Force ? "active" : "")" @onclick="() => SetSort(SortBy.Force)">势力</button>
+                <button class="sort-btn @(currentSort == SortBy.Star ? "active" : "")" @onclick="() => SetSort(SortBy.Star)">稀有度</button>
+                <button class="sort-order" @onclick="ToggleSortOrder">@(sortAscending ? "↑" : "↓")</button>
+            </div>
+        </div>
+
+        <!-- 势力多选 -->
+        <div class="filter-group">
+            <label>势力：</label>
+            @foreach (var force in allForces)
+            {
+                <label class="checkbox-label">
+                    <input type="checkbox" 
+                           value="@force"
+                           checked="@(selectedForces.Contains(force))"
+                           @onchange="@(e => ToggleForce(force, e.Value))" />
+                    @force
+                </label>
+            }
+        </div>
+
+        <!-- 兵种多选 -->
+        <div class="filter-group">
+            <label>兵种：</label>
+            @foreach (var type in allArmyTypes)
+            {
+                <label class="checkbox-label">
+                    <input type="checkbox"
+                           value="@type"
+                           checked="@(selectedArmyTypes.Contains(type))"
+                           @onchange="@(e => ToggleArmyType(type, e.Value))" />
+                    @type
+                </label>
+            }
+        </div>
+
+        <!-- 标签多选 -->
+        <div class="filter-group">
+            <label>标签：</label>
+            @foreach (var tag in allTags)
+            {
+                <label class="checkbox-label">
+                    <input type="checkbox"
+                           value="@tag"
+                           checked="@(selectedTags.Contains(tag))"
+                           @onchange="@(e => ToggleTag(tag, e.Value))" />
+                    @tag
+                </label>
+            }
+        </div>
+
+        <!-- 部队中 -->
+        <div class="filter-group">
+            <label class="checkbox-label">
+                <input type="checkbox" @bind="filterInArmy" /> 部队中
+            </label>
+        </div>
+
+        <button class="apply-filter" @onclick="ApplyFilter">确定</button>
+    </div>
+}
+
+@code {
+    private List<General>? generals;
+    private List<General>? filteredGenerals;
+
+    // 筛选相关字段
+    private bool showFilterPanel = false;
+    private enum SortBy { Level, ArmyType, Force, Star }
+    private SortBy currentSort = SortBy.Level;
+    private bool sortAscending = true;
+    private HashSet<string> selectedForces = new();
+    private HashSet<string> selectedArmyTypes = new();
+    private HashSet<string> selectedTags = new();
+    private bool filterInArmy = false;
+
+    private List<string> allForces = new();
+    private List<string> allArmyTypes = new();
+    private List<string> allTags = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        generals = await GeneralService.GetAllGeneralsAsync();
+        allForces = generals.Select(g => g.Force).Distinct().ToList();
+        allArmyTypes = generals.Select(g => g.ArmyType).Distinct().ToList();
+        allTags = generals.SelectMany(g => g.Tags).Distinct().ToList();
+        ApplyFilter();
+    }
+
+    private void ApplyFilter()
+    {
+        if (generals == null) return;
+
+        var query = generals.AsEnumerable();
+
+        if (selectedForces.Any())
+            query = query.Where(g => selectedForces.Contains(g.Force));
+        if (selectedArmyTypes.Any())
+            query = query.Where(g => selectedArmyTypes.Contains(g.ArmyType));
+        if (selectedTags.Any())
+            query = query.Where(g => selectedTags.Any(tag => g.Tags.Contains(tag)));
+        if (filterInArmy)
+            query = query.Where(g => g.IsInArmy);
+
+        query = currentSort switch
+        {
+            SortBy.Level => sortAscending ? query.OrderBy(g => g.Level) : query.OrderByDescending(g => g.Level),
+            SortBy.ArmyType => sortAscending ? query.OrderBy(g => g.ArmyType) : query.OrderByDescending(g => g.ArmyType),
+            SortBy.Force => sortAscending ? query.OrderBy(g => g.Force) : query.OrderByDescending(g => g.Force),
+            SortBy.Star => sortAscending ? query.OrderBy(g => g.Star) : query.OrderByDescending(g => g.Star),
+            _ => query
+        };
+
+        filteredGenerals = query.ToList();
+        showFilterPanel = false;
+    }
+
+    private void ToggleFilterPanel() => showFilterPanel = !showFilterPanel;
+
+    private void SetSort(SortBy sort)
+    {
+        if (currentSort == sort)
+            sortAscending = !sortAscending;
+        else
+        {
+            currentSort = sort;
+            sortAscending = true;
+        }
+        ApplyFilter();
+    }
+
+    private void ToggleSortOrder()
+    {
+        sortAscending = !sortAscending;
+        ApplyFilter();
+    }
+
+    // 手动处理复选框事件
+    private void ToggleForce(string force, object? value)
+    {
+        bool isChecked = value as bool? ?? false;
+        if (isChecked) selectedForces.Add(force);
+        else selectedForces.Remove(force);
+    }
+
+    private void ToggleArmyType(string type, object? value)
+    {
+        bool isChecked = value as bool? ?? false;
+        if (isChecked) selectedArmyTypes.Add(type);
+        else selectedArmyTypes.Remove(type);
+    }
+
+    private void ToggleTag(string tag, object? value)
+    {
+        bool isChecked = value as bool? ?? false;
+        if (isChecked) selectedTags.Add(tag);
+        else selectedTags.Remove(tag);
+    }
+
+    private void NavigateToDetail(int id) => Navigation.NavigateTo($"/general/{id}");
+}

@@ -1,0 +1,80 @@
+﻿@* Shared/TopBar.razor *@
+@using System.Threading
+@implements IDisposable
+@inject PlayerState PlayerState
+
+<div class="top-bar">
+    <div class="player-info">
+        <span class="player-name">@PlayerState.PlayerName</span>
+        <span class="player-stats">
+            <span class="stat">势力 @PlayerState.Power</span>
+            <span class="stat">领地 @PlayerState.Territory</span>
+            <span class="stat">@CurrentTime</span>
+        </span>
+    </div>
+    <div class="resources">
+        @* 木材 *@
+        <div class="resource-item wood">
+            <span class="resource-icon"><img src="/images/wood.png" alt="木材" /></span>
+            <span class="resource-value">@FormatNumber(PlayerState.Wood)</span>
+            <span class="resource-capacity">/@FormatNumber(PlayerState.ResourceCapacity)</span>
+        </div>
+        @* 铁矿 *@
+        <div class="resource-item iron">
+            <span class="resource-icon"><img src="/images/iron.png" alt="铁矿" /></span>
+            <span class="resource-value">@FormatNumber(PlayerState.Iron)</span>
+            <span class="resource-capacity">/@FormatNumber(PlayerState.ResourceCapacity)</span>
+        </div>
+        @* 石料 *@
+        <div class="resource-item stone">
+            <span class="resource-icon"><img src="/images/stone.png" alt="石料" /></span>
+            <span class="resource-value">@FormatNumber(PlayerState.Stone)</span>
+            <span class="resource-capacity">/@FormatNumber(PlayerState.ResourceCapacity)</span>
+        </div>
+        @* 粮草 *@
+        <div class="resource-item food">
+            <span class="resource-icon"><img src="/images/food.png" alt="粮草" /></span>
+            <span class="resource-value">@FormatNumber(PlayerState.Food)</span>
+            <span class="resource-capacity">/@FormatNumber(PlayerState.ResourceCapacity)</span>
+        </div>
+        @* 玉符 *@
+        <div class="resource-item jade">
+            <span class="resource-icon"><img src="/images/jade.png" alt="玉符" /></span>
+            <span class="resource-value">@FormatNumber(PlayerState.Jade)</span>
+        </div>
+        @* 铜币 *@
+        <div class="resource-item coin">
+            <span class="resource-icon"><img src="/images/coin.png" alt="铜币" /></span>
+            <span class="resource-value">@FormatNumber(PlayerState.Coin)</span>
+        </div>
+    </div>
+</div>
+
+@code {
+    private string CurrentTime { get; set; } = DateTime.Now.ToString("HH:mm:ss");
+    private System.Threading.Timer? timer;
+
+    private string FormatNumber(int value)
+    {
+        if (value < 10000) return value.ToString();
+        int tenThousands = value / 10000;
+        if (tenThousands > 100) tenThousands = 100;
+        return $"{tenThousands}万";
+    }
+
+    protected override void OnInitialized()
+    {
+        PlayerState.OnChange += StateHasChanged;
+        timer = new System.Threading.Timer(_ =>
+        {
+            CurrentTime = DateTime.Now.ToString("HH:mm:ss");
+            InvokeAsync(StateHasChanged);
+        }, null, TimeSpan.Zero, TimeSpan.FromSeconds(1));
+    }
+
+    public void Dispose()
+    {
+        PlayerState.OnChange -= StateHasChanged;
+        timer?.Dispose();
+    }
+}

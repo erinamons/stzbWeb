@@ -1,0 +1,253 @@
+﻿@page "/settings"
+@using stzbWeb.Models
+@using Microsoft.JSInterop
+@inject IJSRuntime JS
+@inject PlayerState PlayerState
+@inject BuildingService BuildingService
+
+<h3>系统设置</h3>
+
+<!-- 修改用户信息区域 -->
+<div class="settings-section">
+    <h4>修改用户信息</h4>
+    <div class="setting-item">
+        <label>用户ID：</label>
+        <span>@PlayerState.UserId</span> @* 仅展示，不可修改 *@
+    </div>
+    <div class="setting-item">
+        <label>更改名称：</label>
+        <input @bind="newPlayerName" placeholder="输入新名称" />
+        <button class="btn-setting" @onclick="ChangePlayerName">确认修改</button>
+    </div>
+</div>
+
+<!-- 后台管理区域（需要密码） -->
+<div class="settings-section">
+    <h4>后台管理</h4>
+    @if (!isAdminAuthenticated)
+    {
+        <div class="setting-item">
+            <label>输入密码：</label>
+            <input type="password" @bind="adminPassword" />
+            <button class="btn-setting" @onclick="AuthenticateAdmin">验证</button>
+            @if (showPasswordError)
+            {
+                <span class="error">密码错误</span>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="admin-panel">
+            <!-- 一键破解开关 -->
+            <div class="admin-section">
+                <h5>一键破解</h5>
+                <label class="switch">
+                    <input type="checkbox" @bind="oneClickHack" />
+                    <span class="slider"></span>
+                </label>
+                <span>当前状态：@(oneClickHack ? "开启" : "关闭")</span>
+            </div>
+
+            <!-- 建筑升级 -->
+            <div class="admin-section">
+                <h5>建筑升级</h5>
+                <button class="btn-admin" @onclick="MaxAllBuildings">建筑一键满级</button>
+                <button class="btn-admin" @onclick="UpgradeAllBuildingsByOne">所有建筑级别+1</button>
+                <button class="btn-admin" @onclick="ToggleCustomBuildings">自定义升级点</button>
+                @if (showCustomBuildings)
+                {
+                    <div class="custom-building-list">
+                        @foreach (var building in BuildingService.GetAllBuildings())
+                        {
+                            <div class="custom-building-item">
+                                <span>@building.Name</span>
+                                <span>Lv.@building.Level/@building.MaxLevel</span>
+                                @if (building.Level < building.MaxLevel)
+                                {
+                                    <button class="btn-small" @onclick="() => UpgradeBuilding(building.Id)">升级</button>
+                                }
+                                else
+                                {
+                                    <span class="maxed">已满级</span>
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+
+            <!-- 资源增加（单个资源） -->
+            <div class="admin-section">
+                <h5>资源增加</h5>
+                @foreach (var res in resourceItems)
+                {
+                    <div class="flex-row">
+                        <span style="min-width: 60px;">@res.Name</span>
+                        <input type="number" @bind="res.CustomAmount" placeholder="数量" />
+                        <button class="btn-admin" @onclick="() => AddSingleResource(res.Type, res.CustomAmount)">增加</button>
+                        <button class="btn-admin" @onclick="() => AddSingleResource(res.Type, 99999)">+99999</button>
+                    </div>
+                }
+                <button class="btn-admin" @onclick="AddAllResources99999">一键增加全部99999</button>
+            </div>
+
+            <!-- 货币修改 -->
+            <div class="admin-section">
+                <h5>货币修改</h5>
+                <div class="flex-row">
+                    <span>铜币</span>
+                    <input type="number" @bind="customCoinAmount" placeholder="数量" />
+                    <button class="btn-admin" @onclick="SetCoin">设置铜币</button>
+                    <button class="btn-admin" @onclick="AddCoin99999">一键增加铜币99999</button>
+                </div>
+                <div class="flex-row">
+                    <span>玉符</span>
+                    <input type="number" @bind="customJadeAmount" placeholder="数量" />
+                    <button class="btn-admin" @onclick="SetJade">设置玉符</button>
+                    <button class="btn-admin" @onclick="AddJade9999">一键增加玉符9999</button>
+                </div>
+            </div>
+
+            <!-- 爆率修改（占位） -->
+            <div class="admin-section">
+                <h5>爆率修改</h5>
+                <p>暂未实现</p>
+            </div>
+        </div>
+
+        <!-- 在后台管理区域内，例如在 admin-panel 的末尾 -->
+        <div class="admin-section">
+            <h5>数据导入</h5>
+            <button class="btn-admin" @onclick="NavigateToImport">从Excel导入武将</button>
+        </div>
+    }
+</div>
+
+@code {
+    private string newPlayerName = "";
+    private void ChangePlayerName()
+    {
+        if (!string.IsNullOrWhiteSpace(newPlayerName))
+            PlayerState.SetPlayerName(newPlayerName);
+    }
+
+    // 后台管理密码验证
+    private const string AdminPassword = "admin123"; // 预设密码
+    private string adminPassword = "";
+    private bool isAdminAuthenticated = false;
+    private bool showPasswordError = false;
+
+    private void AuthenticateAdmin()
+    {
+        if (adminPassword == AdminPassword)
+        {
+            isAdminAuthenticated = true;
+            showPasswordError = false;
+        }
+        else
+        {
+            showPasswordError = true;
+        }
+    }
+
+    // 一键破解开关
+    private bool oneClickHack = false;
+
+    // 建筑升级
+    private bool showCustomBuildings = false;
+    private void ToggleCustomBuildings() => showCustomBuildings = !showCustomBuildings;
+
+    private void MaxAllBuildings()
+    {
+        foreach (var building in BuildingService.GetAllBuildings())
+        {
+            // 直接设置等级为最大等级
+            while (building.Level < building.MaxLevel)
+                BuildingService.Upgrade(building.Id);
+        }
+    }
+
+    private void UpgradeAllBuildingsByOne()
+    {
+        foreach (var building in BuildingService.GetAllBuildings())
+        {
+            if (building.Level < building.MaxLevel)
+                BuildingService.Upgrade(building.Id);
+        }
+    }
+
+    private void UpgradeBuilding(string id) => BuildingService.Upgrade(id);
+
+    // 资源增加
+    private List<ResourceItem> resourceItems = new()
+{
+    new ResourceItem { Name = "木材", Type = ResourceType.Wood, CustomAmount = 99999 },
+    new ResourceItem { Name = "铁矿", Type = ResourceType.Iron, CustomAmount = 99999 },
+    new ResourceItem { Name = "石料", Type = ResourceType.Stone, CustomAmount = 99999 },
+    new ResourceItem { Name = "粮草", Type = ResourceType.Food, CustomAmount = 99999 }
+};
+
+    private enum ResourceType { Wood, Iron, Stone, Food }
+
+    private class ResourceItem
+    {
+        public string Name { get; set; }
+        public ResourceType Type { get; set; }
+        public int CustomAmount { get; set; }
+    }
+
+    private async Task AddSingleResource(ResourceType type, int amount)
+    {
+        int added = 0;
+        switch (type)
+        {
+            case ResourceType.Wood: added = PlayerState.AddWood(amount); break;
+            case ResourceType.Iron: added = PlayerState.AddIron(amount); break;
+            case ResourceType.Stone: added = PlayerState.AddStone(amount); break;
+            case ResourceType.Food: added = PlayerState.AddFood(amount); break;
+        }
+        if (added < amount)
+        {
+            await JS.InvokeVoidAsync("alert", $"{type}资源已达上限，实际增加了 {added}！");
+        }
+    }
+
+    private async Task AddAllResources99999()
+    {
+        bool allSuccess = true;
+        foreach (var item in resourceItems)
+        {
+            int added = 0;
+            switch (item.Type)
+            {
+                case ResourceType.Wood: added = PlayerState.AddWood(99999); break;
+                case ResourceType.Iron: added = PlayerState.AddIron(99999); break;
+                case ResourceType.Stone: added = PlayerState.AddStone(99999); break;
+                case ResourceType.Food: added = PlayerState.AddFood(99999); break;
+            }
+            if (added < 99999) allSuccess = false;
+        }
+        if (!allSuccess)
+        {
+            await JS.InvokeVoidAsync("alert", "部分资源已达上限，已停止增加！");
+        }
+    }
+
+    // 货币修改
+    private int customCoinAmount = 99999;
+    private int customJadeAmount = 9999;
+
+    private void AddCoin99999() => PlayerState.AddCoin(99999);
+    private void SetCoin() => PlayerState.SetCoin(customCoinAmount);
+    private void AddJade9999() => PlayerState.AddJade(9999);
+    private void SetJade() => PlayerState.SetJade(customJadeAmount);
+
+    [Inject] private NavigationManager Navigation { get; set; }
+
+    //导入武将
+    private void NavigateToImport()
+    {
+        Navigation.NavigateTo("/excel-import");
+    }
+}

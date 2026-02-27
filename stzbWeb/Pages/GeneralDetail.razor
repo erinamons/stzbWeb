@@ -1,0 +1,351 @@
+﻿@page "/general/{id:int}"
+@using stzbWeb.Models
+@using stzbWeb.Services
+@inject GeneralService GeneralService
+@inject PlayerSkillService PlayerSkillService
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+
+@if (general == null)
+{
+    <p>加载中...</p>
+}
+else
+{
+    <div class="general-detail">
+        <div class="detail-header">
+            <button class="back-btn" @onclick="GoBack">←</button>
+            <h3>@general.Name</h3>
+            <span class="force-tag @(general.Force)">@general.Force</span>
+        </div>
+
+        <div class="detail-tabs">
+            <span class="tab @(activeTab == "详情" ? "active" : "")" @onclick='() => activeTab = "详情"'>详情</span>
+            <span class="tab @(activeTab == "配点" ? "active" : "")" @onclick='() => activeTab = "配点"'>配点</span>
+            <span class="tab @(activeTab == "兵种" ? "active" : "")" @onclick='() => activeTab = "兵种"'>兵种</span>
+            <span class="tab @(activeTab == "外观" ? "active" : "")" @onclick='() => activeTab = "外观"'>外观</span>
+            <span class="tab @(activeTab == "列传" ? "active" : "")" @onclick='() => activeTab = "列传"'>列传</span>
+        </div>
+
+        <div class="tab-content">
+            @if (activeTab == "详情")
+            {
+                <div class="detail-stats">
+                    <div class="stat-row">
+                        <span>攻击距离 @general.AttackDistance</span>
+                        <span>Lv.@general.Level @general.Exp/@general.MaxExp</span>
+                    </div>
+                    <div class="stat-row">
+                        <span>兵力 @general.Troop/@general.MaxTroop</span>
+                        <span>体力 @general.Stamina/@general.MaxStamina</span>
+                    </div>
+                    <div class="attributes">
+                        <div class="attr">攻击 @general.Attack <span>(+@general.AttackGrowth.ToString("F2"))</span></div>
+                        <div class="attr">防御 @general.Defense <span>(+@general.DefenseGrowth.ToString("F2"))</span></div>
+                        <div class="attr">谋略 @general.Strategy <span>(+@general.StrategyGrowth.ToString("F2"))</span></div>
+                        <div class="attr">攻城 @general.Siege <span>(+@general.SiegeGrowth.ToString("F2"))</span></div>
+                        <div class="attr">速度 @general.Speed <span>(+@general.SpeedGrowth.ToString("F2"))</span></div>
+                    </div>
+
+                    <!-- 战法区域，三个战法框 -->
+                    <div class="skill-slots">
+                        @{
+                            var innateSkill = ownedSkills.FirstOrDefault(s => s.Id == general.SkillId);
+                        }
+                        <div class="skill-slot">
+                            <div class="slot-skill">
+                                <span class="skill-name">@innateSkill?.Name</span>
+                                <span class="skill-quality level-@innateSkill?.Quality">@innateSkill?.Quality</span>
+                                <span class="skill-level">Lv.@innateSkill?.Level</span>
+                                <span class="skill-desc">@innateSkill?.Description</span>
+                            </div>
+                        </div>
+
+                        @* 战法槽1 *@
+                        <div class="skill-slot">
+                            <div class="slot-skill">
+                                @if (general.EquippedSkillId1.HasValue)
+                                {
+                                    var skill = ownedSkills.FirstOrDefault(s => s.Id == general.EquippedSkillId1.Value);
+                                    <span class="skill-name">@skill?.Name</span>
+                                    <span class="skill-quality level-@skill?.Quality">@skill?.Quality</span>
+                                    <span class="skill-level">Lv.@skill?.Level</span>
+                                    <span class="skill-desc">@skill?.Description</span>
+                                }
+                                else
+                                {
+                                    <span class="skill-empty">未装备</span>
+                                }
+                            </div>
+                            <button class="btn-change" @onclick="() => OpenSkillSelector(1)">更换</button>
+                        </div>
+
+                        @* 战法槽2 *@
+                        <div class="skill-slot">
+                            <div class="slot-skill">
+                                @if (general.EquippedSkillId2.HasValue)
+                                {
+                                    var skill = ownedSkills.FirstOrDefault(s => s.Id == general.EquippedSkillId2.Value);
+                                    <span class="skill-name">@skill?.Name</span>
+                                    <span class="skill-quality level-@skill?.Quality">@skill?.Quality</span>
+                                    <span class="skill-level">Lv.@skill?.Level</span>
+                                    <span class="skill-desc">@skill?.Description</span>
+                                }
+                                else
+                                {
+                                    <span class="skill-empty">未装备</span>
+                                }
+                            </div>
+                            <button class="btn-change" @onclick="() => OpenSkillSelector(2)">更换</button>
+                        </div>
+                    </div>
+                </div>
+            }
+            else if (activeTab == "配点")
+            {
+                <p>配点功能开发中...</p>
+            }
+            else if (activeTab == "兵种")
+            {
+                <p>兵种转换开发中...</p>
+            }
+            else if (activeTab == "外观")
+            {
+                <p>外观系统开发中...</p>
+            }
+            else if (activeTab == "列传")
+            {
+                <p>@general.Name 的列传...</p>
+            }
+        </div>
+
+        <div class="bottom-info">
+            <span>战法经验 112</span>
+            <span>37/200</span>
+        </div>
+    </div>
+
+    <!-- 战法选择器（仅显示通用战法） -->
+    @if (showSkillSelector && selectedSlot.HasValue)
+    {
+        <div class="skill-selector-overlay">
+            <div class="skill-selector-panel">
+                <h4>选择战法 (槽位 @selectedSlot)</h4>
+                <div class="skill-list">
+                    @foreach (var skill in ownedSkills.Where(s => !s.IsInnate))
+                    {
+                        var learnedGenerals = PlayerSkillService.GetLearnedGenerals(skill.Id);
+                        string statusClass = "";
+                        string statusText = "";
+
+                        if (learnedGenerals.Contains(general.Id))
+                        {
+                            statusClass = "status-equipped";
+                            statusText = "已装备";
+                        }
+                        else if (learnedGenerals.Any())
+                        {
+                            var otherGeneralIds = learnedGenerals.Where(id => id != general.Id).ToList();
+                            var names = string.Join("、", otherGeneralIds.Select(id => _generalNameById.GetValueOrDefault(id, "未知")));
+                            statusClass = "status-other";
+                            statusText = $"已被 {names} 学习";
+                        }
+                        else
+                        {
+                            statusClass = "status-available";
+                            statusText = "可学习";
+                        }
+
+                        <div class="skill-item" @onclick="() => ShowSkillDetail(skill)">
+                            <div class="skill-header">
+                                <span class="skill-name">@skill.Name</span>
+                                <span class="skill-quality level-@skill.Quality">@skill.Quality</span>
+                                <span class="skill-level">Lv.@skill.Level</span>
+                            </div>
+                            <div class="skill-desc">@skill.Description</div>
+                            <div class="skill-status @statusClass">
+                                @statusText
+                                @if (skill.MaxLearnCount > 1)
+                                {
+                                    <span> (已学习 @skill.CurrentLearnCount/@skill.MaxLearnCount)</span>
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+                <button class="btn-cancel" @onclick="CloseSkillSelector">取消</button>
+            </div>
+        </div>
+    }
+
+    <!-- 战法详情模态框 -->
+    @if (showSkillDetail && selectedSkill != null)
+    {
+        <div class="modal-overlay" @onclick="CloseSkillDetail">
+            <div class="modal-content" @onclick:stopPropagation="true">
+                <div class="modal-header">
+                    <span>战法详情</span>
+                    <button class="close-btn" @onclick="CloseSkillDetail">✖</button>
+                </div>
+                <div class="modal-body">
+                    <h4>
+                        @selectedSkill.Name
+                        <span class="skill-quality level-@selectedSkill.Quality">@selectedSkill.Quality</span>
+                    </h4>
+
+                    <div class="detail-row">
+                        <span class="label">等级：</span>
+                        <span>@selectedSkill.Level / @selectedSkill.MaxLevel</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="label">兵种类型：</span>
+                        <span>@selectedSkill.TroopType</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="label">战法类型：</span>
+                        <span>@selectedSkill.SkillType</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="label">发动率：</span>
+                        <span>@selectedSkill.TriggerRate%</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="label">有效距离：</span>
+                        <span>@selectedSkill.Range</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="label">目标类型：</span>
+                        <span>@selectedSkill.TargetType</span>
+                    </div>
+                    <div class="detail-row full-description">
+                        <span class="label">战法描述：</span>
+                        <span>@selectedSkill.Description</span>
+                    </div>
+
+                    <!-- 已学习武将列表 -->
+                    <div class="learned-generals">
+                        <span class="label">已学习武将：</span>
+                        @{
+                            var learnedGenIds = PlayerSkillService.GetLearnedGenerals(selectedSkill.Id);
+                            if (learnedGenIds.Any())
+                            {
+                                var names = string.Join("、", learnedGenIds.Select(id => _generalNameById.GetValueOrDefault(id, "未知")));
+                                <span>@names</span>
+                            }
+                            else
+                            {
+                                <span>无</span>
+                            }
+                        }
+                    </div>
+
+                    @{
+                        bool isLearnedByCurrent = PlayerSkillService.IsSkillLearnedByGeneral(selectedSkill.Id, general.Id);
+                        bool canLearn = PlayerSkillService.CanLearnSkill(selectedSkill.Id, general.Id);
+                    }
+
+                    @if (isLearnedByCurrent)
+                    {
+                        <div class="warning-message">该战法已装备于其他槽位，学习将移动至当前槽位。</div>
+                    }
+                    else if (!canLearn)
+                    {
+                        <div class="warning-message">该战法已达学习上限，无法学习。</div>
+                    }
+                </div>
+                <div class="modal-footer">
+                    <button class="btn-learn"
+                            @onclick="LearnSelectedSkill"
+                            disabled="@(!canLearn && !isLearnedByCurrent)">
+                        学习
+                    </button>
+                    <button class="btn-cancel" @onclick="CloseSkillDetail">取消</button>
+                </div>
+            </div>
+        </div>
+    }
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+    private General? general;
+    private string activeTab = "详情";
+    private List<Skill> ownedSkills = new();
+    private bool showSkillSelector = false;
+    private int? selectedSlot;
+    private bool showSkillDetail = false;
+    private Skill? selectedSkill;
+    private Dictionary<int, string> _generalNameById = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        general = await GeneralService.GetGeneralByIdAsync(Id);
+        ownedSkills = PlayerSkillService.GetOwnedSkills();
+
+        Console.WriteLine($"武将ID: {Id}, 名称: {general?.Name}");
+        Console.WriteLine($"SkillId: {general?.SkillId}");
+        var innate = ownedSkills.FirstOrDefault(s => s.Id == general?.SkillId);
+        Console.WriteLine($"专属战法: {innate?.Name ?? "null"}");
+
+        var allGenerals = await GeneralService.GetAllGeneralsAsync();
+        _generalNameById = allGenerals.ToDictionary(g => g.Id, g => g.Name);
+    }
+
+    private void OpenSkillSelector(int slot)
+    {
+        selectedSlot = slot;
+        showSkillSelector = true;
+    }
+
+    private void CloseSkillSelector()
+    {
+        showSkillSelector = false;
+        selectedSlot = null;
+    }
+
+    private void ShowSkillDetail(Skill skill)
+    {
+        selectedSkill = skill;
+        showSkillDetail = true;
+        // 关闭选择器（可保留，但两个弹窗叠加不好，所以关闭选择器）
+        showSkillSelector = false;
+    }
+
+    private void CloseSkillDetail()
+    {
+        showSkillDetail = false;
+        selectedSkill = null;
+    }
+
+    private async Task LearnSelectedSkill()
+    {
+        if (selectedSkill == null || !selectedSlot.HasValue) return;
+
+        Console.WriteLine($"开始学习: 武将ID={general.Id}, 目标槽={selectedSlot}, 战法ID={selectedSkill.Id}");
+
+        bool success = GeneralService.EquipSkill(general.Id, selectedSlot.Value, selectedSkill.Id);
+        if (success)
+        {
+            // 重新加载最新的武将数据
+            var freshGeneral = await GeneralService.GetGeneralByIdAsync(Id);
+            if (freshGeneral != null)
+            {
+                general = freshGeneral;
+                Console.WriteLine($"刷新后: 槽1={general.EquippedSkillId1}, 槽2={general.EquippedSkillId2}");
+                StateHasChanged();
+            }
+
+            // 关闭所有弹窗
+            showSkillDetail = false;
+            showSkillSelector = false;
+            selectedSlot = null;
+            selectedSkill = null;
+        }
+        else
+        {
+            await JS.InvokeVoidAsync("alert", "无法装备该战法，可能已达学习上限。");
+        }
+    }
+
+    private void GoBack() => Navigation.NavigateTo("/warlord");
+}

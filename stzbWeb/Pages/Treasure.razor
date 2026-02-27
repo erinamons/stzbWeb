@@ -1,0 +1,119 @@
+﻿@page "/treasure"
+@using stzbWeb.Models
+@using stzbWeb.Services
+@inject PlayerSkillService PlayerSkillService
+
+<h3>库藏</h3>
+
+<div class="treasure-tabs">
+    <span class="tab @(activeTab == "战法" ? "active" : "")" @onclick='() => activeTab = "战法"'>战法</span>
+    <span class="tab @(activeTab == "道具" ? "active" : "")" @onclick='() => activeTab = "道具"'>道具</span>
+    <span class="tab @(activeTab == "外观" ? "active" : "")" @onclick='() => activeTab = "外观"'>外观</span>
+    <span class="tab @(activeTab == "货币" ? "active" : "")" @onclick='() => activeTab = "货币"'>货币</span>
+</div>
+
+<div class="tab-content">
+    @if (activeTab == "战法")
+    {
+        <div class="skill-grid">
+            @foreach (var skill in PlayerSkillService.GetOwnedSkills())
+            {
+                <div class="skill-card" @onclick="() => ShowSkillDetail(skill)">
+                    <div class="skill-header">
+                        <span class="skill-name">@skill.Name</span>
+                        <span class="skill-quality level-@skill.Quality">@skill.Quality</span>
+                    </div>
+                    <div class="skill-level-row">Lv.@skill.Level / @skill.MaxLevel</div>
+                    <div class="skill-desc">@skill.Description</div>
+                    <div class="skill-tags">
+                        @foreach (var tag in skill.Tags)
+                        {
+                            <span class="tag">@tag</span>
+                        }
+                    </div>
+                    <div class="skill-limit">
+                        学习次数: @skill.CurrentLearnCount / @skill.MaxLearnCount
+                    </div>
+                </div>
+            }
+        </div>
+    }
+    else if (activeTab == "道具")
+    {
+        <p>道具功能开发中...</p>
+    }
+    else if (activeTab == "外观")
+    {
+        <p>外观系统开发中...</p>
+    }
+    else if (activeTab == "货币")
+    {
+        <p>货币展示开发中...</p>
+    }
+</div>
+
+<!-- 战法详情模态框 -->
+@if (selectedSkill != null)
+{
+    <div class="modal-overlay" @onclick="CloseModal">
+        <div class="modal-content" @onclick:stopPropagation="true">
+            <div class="modal-header">
+                <span>战法详情</span>
+                <button class="close-btn" @onclick="CloseModal">✖</button>
+            </div>
+            <div class="modal-body">
+                <h4>@selectedSkill.Name <span class="skill-quality level-@selectedSkill.Quality">@selectedSkill.Quality</span></h4>
+                <p>@selectedSkill.Description</p>
+                <div class="detail-row">
+                    <span class="label">等级：</span>
+                    <span>@selectedSkill.Level / @selectedSkill.MaxLevel</span>
+                </div>
+                <div class="detail-row">
+                    <span class="label">兵种类型：</span>
+                    <span>@selectedSkill.TroopType</span>
+                </div>
+                <div class="detail-row">
+                    <span class="label">战法类型：</span>
+                    <span>@selectedSkill.SkillType</span>
+                </div>
+                <div class="detail-row">
+                    <span class="label">发动率：</span>
+                    <span>@selectedSkill.TriggerRate%</span>
+                </div>
+                <div class="detail-row">
+                    <span class="label">有效距离：</span>
+                    <span>@selectedSkill.Range</span>
+                </div>
+                <div class="detail-row">
+                    <span class="label">目标类型：</span>
+                    <span>@selectedSkill.TargetType</span>
+                </div>
+                <div class="detail-row">
+                    <span class="label">学习次数：</span>
+                    <span>@selectedSkill.CurrentLearnCount / @selectedSkill.MaxLearnCount</span>
+                </div>
+                <div class="skill-tags">
+                    @foreach (var tag in selectedSkill.Tags)
+                    {
+                        <span class="tag">@tag</span>
+                    }
+                </div> <!-- 闭合 skill-tags -->
+            </div> <!-- 闭合 modal-body -->
+        </div> <!-- 闭合 modal-content -->
+    </div> <!-- 闭合 modal-overlay -->
+}
+
+@code {
+    private string activeTab = "战法";
+    private Skill? selectedSkill = null;
+
+    private void ShowSkillDetail(Skill skill)
+    {
+        selectedSkill = skill;
+    }
+
+    private void CloseModal()
+    {
+        selectedSkill = null;
+    }
+}

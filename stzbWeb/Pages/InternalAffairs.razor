@@ -1,0 +1,61 @@
+﻿@page "/internal"
+@using stzbWeb.Services
+@inject BuildingService BuildingService
+@inject PlayerState PlayerState
+@implements IDisposable
+
+<h3>内政</h3>
+
+<div class="building-list">
+    @foreach (var building in BuildingService.GetAllBuildings())
+    {
+        <div class="building-item">
+            <div class="building-info">
+                <span class="building-name">@building.Name</span>
+                <span class="building-level">
+                    @if (building.IsBuilt)
+                    {
+                        <text>Lv.@building.Level/@building.MaxLevel</text>
+                    }
+                    else
+                    {
+                        <text>未建造</text>
+                    }
+                </span>
+                @if (building.Id == "warehouse" && building.IsBuilt)
+                {
+                    <span class="building-effect">容量: @PlayerState.ResourceCapacity.ToString("N0")</span>
+                }
+            </div>
+            <div class="building-actions">
+                @if (building.Level < building.MaxLevel)
+                {
+                    <button class="btn-upgrade" @onclick="() => Upgrade(building.Id)">
+                        @(building.Level == 0 ? "建造" : "升级")
+                    </button>
+                }
+                else
+                {
+                    <span class="max-level">已达最大等级</span>
+                }
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    protected override void OnInitialized()
+    {
+        BuildingService.OnBuildingsChanged += StateHasChanged;
+    }
+
+    private void Upgrade(string id)
+    {
+        BuildingService.Upgrade(id);
+    }
+
+    public void Dispose()
+    {
+        BuildingService.OnBuildingsChanged -= StateHasChanged;
+    }
+} 
