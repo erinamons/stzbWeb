@@ -1,0 +1,85 @@
+{
+  "Resources": {
+    "Wood": 5000,
+    "Iron": 5000,
+    "Stone": 5000,
+    "Food": 5000,
+    "Jade": 168,
+    "Coin": 5240,
+    "ResourceCapacity": 805000
+  },
+  "Buildings": [
+    {
+      "Id": "maincity",
+      "Name": "\u4E3B\u57CE",
+      "Level": 3,
+      "MaxLevel": 8
+    },
+    {
+      "Id": "school",
+      "Name": "\u6821\u573A",
+      "Level": 2,
+      "MaxLevel": 5
+    },
+    {
+      "Id": "house",
+      "Name": "\u6C11\u5C45",
+      "Level": 2,
+      "MaxLevel": 20
+    },
+    {
+      "Id": "warehouse",
+      "Name": "\u4ED3\u5E93",
+      "Level": 20,
+      "MaxLevel": 20
+    },
+    {
+      "Id": "woodcamp",
+      "Name": "\u4F10\u6728\u573A",
+      "Level": 2,
+      "MaxLevel": 20
+    },
+    {
+      "Id": "ironcamp",
+      "Name": "\u70BC\u94C1\u573A",
+      "Level": 2,
+      "MaxLevel": 20
+    },
+    {
+      "Id": "mill",
+      "Name": "\u78E8\u574A",
+      "Level": 2,
+      "MaxLevel": 20
+    },
+    {
+      "Id": "stonecamp",
+      "Name": "\u91C7\u77F3\u573A",
+      "Level": 2,
+      "MaxLevel": 20
+    },
+    {
+      "Id": "vanguard",
+      "Name": "\u524D\u950B\u8425",
+      "Level": 2,
+      "MaxLevel": 5
+    },
+    {
+      "Id": "recruit",
+      "Name": "\u52DF\u5175\u6240",
+      "Level": 2,
+      "MaxLevel": 5
+    },
+    {
+      "Id": "market",
+      "Name": "\u96C6\u5E02",
+      "Level": 2,
+      "MaxLevel": 5
+    },
+    {
+      "Id": "barracks",
+      "Name": "\u5175\u8425",
+      "Level": 2,
+      "MaxLevel": 20
+    }
+  ]
+}

@@ -7,13 +7,30 @@ html, body {
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
 }
 
-/* ===== 主页面容器 ===== */
+/* ===== 主页面容器 (MainLayout) ===== */
 .page {
     max-width: 430px;
     margin: 0 auto;
     background-color: #1a2632;
     min-height: 100vh;
-    position: relative; /* 为内部固定定位提供参考，但不是必须 */
+    display: flex;
+    flex-direction: column;
+}
+
+/* ===== 主内容区 (MainLayout) ===== */
+.main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+/* ===== 动态内容区 (MainLayout) ===== */
+.content {
+    flex: 1;
+    padding: 12px;
+    overflow-y: auto;
+    color: #f0e6d0;
 }
 
 /* ===== 顶部栏组件 (TopBar.razor) ===== */
@@ -29,12 +46,12 @@ html, body {
     font-size: 14px;
     border-bottom: 2px solid #b89b7b;
     box-shadow: 0 2px 4px rgba(0,0,0,0.3);
-    max-width: 430px; /* 与 .page 宽度一致 */
-    margin: 0 auto; /* 水平居中 */
-    box-sizing: border-box; /* 内边距包含在宽度内 */
+    max-width: 430px;
+    margin: 0 auto;
+    box-sizing: border-box;
 }
 
-/* 玩家信息行 (TopBar) */
+/* 玩家信息行 */
 .player-info {
     display: flex;
     justify-content: space-between;
@@ -42,14 +59,14 @@ html, body {
     margin-bottom: 6px;
 }
 
-/* 玩家名称 (TopBar) */
+/* 玩家名称 */
 .player-name {
     font-weight: bold;
     color: #ffd966;
     font-size: 16px;
 }
 
-/* 统计信息容器 (TopBar) */
+/* 统计信息容器 (势力/领地/时间) */
 .player-stats {
     display: flex;
     gap: 8px;
@@ -57,7 +74,7 @@ html, body {
     font-size: 14px;
 }
 
-/* 单个统计项 (势力/领地/时间) */
+/* 单个统计项 */
 .stat {
     background: none;
     padding: 0;
@@ -65,7 +82,7 @@ html, body {
     color: inherit;
 }
 
-/* 资源区域 (TopBar) */
+/* 资源区域 (六格资源) */
 .resources {
     display: grid;
     grid-template-columns: repeat(6, 1fr);
@@ -73,7 +90,7 @@ html, body {
     margin-top: 6px;
 }
 
-/* 单个资源格子 (TopBar) */
+/* 单个资源格子 */
 .resource-item {
     display: flex;
     flex-direction: column;
@@ -86,7 +103,7 @@ html, body {
     min-height: 68px;
 }
 
-/* 资源图标 (TopBar) */
+/* 资源图标 */
 .resource-icon img {
     width: 24px;
     height: 24px;
@@ -94,21 +111,21 @@ html, body {
     margin-bottom: 2px;
 }
 
-/* 资源当前数值 (TopBar) */
+/* 资源当前数值 */
 .resource-value {
     font-size: 12px;
     color: #f0e6d0;
     line-height: 1.2;
 }
 
-/* 资源上限数值 (TopBar) */
+/* 资源上限数值 */
 .resource-capacity {
     font-size: 10px;
     color: #8a9aa8;
     line-height: 1.2;
 }
 
-/* 小屏幕适配 (所有组件) */
+/* 小屏幕适配 (iPhone SE等) */
 @media (max-width: 380px) {
     .resource-icon img {
         width: 20px;
@@ -172,15 +189,6 @@ html, body {
     font-size: 11px;
 }
 
-/* ===== 动态内容区 ===== */
-.content {
-    margin-top: 110px; /* 顶栏高度，根据实际情况调整 */
-    margin-bottom: 60px; /* 底栏高度，根据实际情况调整 */
-    padding: 12px;
-    overflow-y: auto;
-    color: #f0e6d0;
-}
-
 /* ===== 页面通用标题样式 ===== */
 h3 {
     color: #ffd966;
@@ -189,7 +197,6 @@ h3 {
 }
 
 /* ===== 内政页面 (InternalAffairs.razor) ===== */
-/* 建筑列表容器 */
 .building-list {
     display: flex;
     flex-direction: column;
@@ -197,7 +204,6 @@ h3 {
     margin-top: 10px;
 }
 
-/* 单个建筑项 */
 .building-item {
     display: flex;
     justify-content: space-between;
@@ -207,38 +213,32 @@ h3 {
     color: #f0e6d0;
 }
 
-/* 建筑信息区域 */
 .building-info {
     display: flex;
     flex-direction: column;
     gap: 4px;
 }
 
-/* 建筑名称 */
 .building-name {
     font-weight: bold;
     color: #ffd966;
 }
 
-/* 建筑等级显示 */
 .building-level {
     font-size: 12px;
     color: #8a9aa8;
 }
 
-/* 建筑效果（如仓库容量） */
 .building-effect {
     font-size: 11px;
     color: #b89b7b;
 }
 
-/* 建筑操作区域 */
 .building-actions {
     display: flex;
     align-items: center;
 }
 
-/* 建造/升级按钮 */
 .btn-upgrade {
     background-color: #b89b7b;
     color: #1e2b3a;
@@ -253,7 +253,6 @@ h3 {
         background-color: #d4b48c;
     }
 
-/* 已达最大等级提示 */
 .max-level {
     font-size: 12px;
     color: #8a9aa8;
@@ -365,7 +364,7 @@ h3 {
         width: 100px;
     }
 
-/* 自定义建筑列表 */
+/* 自定义建筑列表（后台管理） */
 .custom-building-list {
     margin-top: 8px;
     max-height: 300px;
@@ -401,7 +400,7 @@ h3 {
     font-style: italic;
 }
 
-/* 开关样式 */
+/* 开关样式（一键破解） */
 .switch {
     position: relative;
     display: inline-block;
@@ -488,14 +487,14 @@ input:checked + .slider {
 
 .general-grid {
     display: grid;
-    grid-template-columns: repeat(2, 1fr); /* 改为两列 */
+    grid-template-columns: repeat(2, 1fr); /* 每行两个武将 */
     gap: 10px;
     margin-top: 10px;
 }
 
 .general-card {
     background-color: #2f3e4e;
-    padding: 0 0 8px 0; /* 顶部由图片占满，所以 padding 上为0 */
+    padding: 0 0 8px 0;
     color: #f0e6d0;
     border: 1px solid #3a4a5a;
     cursor: pointer;
@@ -505,7 +504,6 @@ input:checked + .slider {
 }
 
     .general-card:hover {
-        transform: scale(1.02);
         border-color: #b89b7b;
     }
 
@@ -513,13 +511,13 @@ input:checked + .slider {
 .general-image {
     width: 100%;
     height: auto;
-    aspect-ratio: 240 / 348; /* 保持比例 240:348 ≈ 0.69 */
-    object-fit: cover; /* 裁剪以适应容器，避免变形 */
-    background-color: #1e2b3a; /* 图片加载时的背景色 */
+    aspect-ratio: 240 / 348; /* 固定比例 240:348 */
+    object-fit: cover;
+    background-color: #1e2b3a;
     border-bottom: 1px solid #b89b7b;
 }
 
-/* 卡片内容区域（除图片外） */
+/* 卡片头部（势力、星级） */
 .card-header {
     display: flex;
     justify-content: space-between;
@@ -527,6 +525,44 @@ input:checked + .slider {
     padding: 4px 8px 0 8px;
 }
 
+/* 势力徽章 */
+.force-badge {
+    padding: 2px 6px;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+    .force-badge.魏 {
+        background-color: #4a6c8f;
+    }
+
+    .force-badge.蜀 {
+        background-color: #6b8f4a;
+    }
+
+    .force-badge.吴 {
+        background-color: #8f6b4a;
+    }
+
+    .force-badge.群 {
+        background-color: #8f4a6b;
+    }
+
+    .force-badge.汉 {
+        background-color: #8f6b4a;
+    }
+
+    .force-badge.晋 {
+        background-color: #6b4a8f;
+    }
+
+/* 星级 */
+.star {
+    color: gold;
+    font-size: 12px;
+}
+
+/* 武将名称 */
 .card-name {
     font-weight: bold;
     font-size: 16px;
@@ -538,6 +574,7 @@ input:checked + .slider {
     text-overflow: ellipsis;
 }
 
+/* 卡片信息（等级、兵力、部队位置） */
 .card-info {
     font-size: 12px;
     color: #c9b38b;
@@ -555,54 +592,88 @@ input:checked + .slider {
     margin-top: 4px;
 }
 
-
-
-.star {
-    color: gold;
-    font-size: 12px;
+/* 筛选面板（弹出层） */
+.filter-panel {
+    position: fixed;
+    bottom: 60px;
+    left: 0;
+    right: 0;
+    max-width: 430px;
+    margin: 0 auto;
+    background-color: #1e2b3a;
+    border: 2px solid #b89b7b;
+    padding: 12px;
+    z-index: 200;
+    max-height: 70vh;
+    overflow-y: auto;
 }
 
-.card-name {
-    font-weight: bold;
-    font-size: 16px;
-    margin-bottom: 4px;
-    color: #ffd966;
-}
-
-.card-info {
-    font-size: 12px;
-    color: #c9b38b;
-}
-
-.info-row {
+.filter-header {
     display: flex;
     justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    color: #ffd966;
+    font-weight: bold;
 }
 
-.army-pos {
-    font-size: 11px;
-    color: #8a9aa8;
+/* 排序栏 */
+.sort-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
 }
 
-
-
-.close-btn {
-    background: none;
-    border: none;
+.sort-btn {
+    background-color: #2f3e4e;
+    border: 1px solid #b89b7b;
     color: #f0e6d0;
-    font-size: 18px;
+    padding: 4px 8px;
+    font-size: 12px;
     cursor: pointer;
 }
 
-.filter-options label {
-    display: block;
+    .sort-btn.active {
+        background-color: #b89b7b;
+        color: #1e2b3a;
+        font-weight: bold;
+    }
+
+.sort-order {
+    background-color: #2f3e4e;
+    border: 1px solid #b89b7b;
     color: #f0e6d0;
-    margin-bottom: 6px;
+    padding: 4px 8px;
+    font-size: 14px;
+    cursor: pointer;
+    min-width: 32px;
 }
 
-.filter-options input {
-    margin-right: 6px;
+/* 筛选组（势力、兵种、标签等） */
+.filter-group {
+    margin-bottom: 15px;
 }
+
+    .filter-group label {
+        color: #f0e6d0;
+        font-size: 14px;
+        display: block;
+        margin-bottom: 4px;
+    }
+
+.checkbox-label {
+    display: inline-block;
+    margin-right: 12px;
+    font-size: 13px;
+    color: #f0e6d0;
+}
+
+    .checkbox-label input {
+        margin-right: 4px;
+        vertical-align: middle;
+    }
 
 .apply-filter {
     background-color: #b89b7b;
@@ -668,6 +739,15 @@ input:checked + .slider {
         background-color: #8f4a6b;
     }
 
+    .force-tag.汉 {
+        background-color: #8f6b4a;
+    }
+
+    .force-tag.晋 {
+        background-color: #6b4a8f;
+    }
+
+/* 详情标签页 */
 .detail-tabs {
     display: flex;
     gap: 2px;
@@ -692,6 +772,7 @@ input:checked + .slider {
         font-weight: bold;
     }
 
+/* 标签页内容 */
 .tab-content {
     background-color: #2f3e4e;
     padding: 12px;
@@ -725,37 +806,228 @@ input:checked + .slider {
         font-size: 11px;
     }
 
-.skills {
-    margin-top: 12px;
+/* 战法槽区域 */
+.skill-slots {
+    margin-top: 20px;
+    border-top: 1px solid #b89b7b;
+    padding-top: 10px;
 }
 
-.skill-item {
-    background-color: #1e2b3a;
-    padding: 8px;
-    border: 1px solid #b89b7b;
+.skill-slot {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    background-color: #2f3e4e;
+    padding: 8px;
+    margin-bottom: 8px;
+    border: 1px solid #3a4a5a;
+}
+
+.slot-label {
+    width: 70px;
+    color: #ffd966;
+    font-weight: bold;
+}
+
+.slot-skill {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    flex: 1;
+}
+
+    .slot-skill .skill-name {
+        font-weight: bold;
+        color: #ffd966;
+        margin-right: 8px;
+    }
+
+    .slot-skill .skill-quality {
+        display: inline-block;
+        padding: 2px 6px;
+        font-size: 11px;
+        font-weight: bold;
+        border-radius: 4px;
+        margin-right: 4px;
+    }
+
+    .slot-skill .skill-level {
+        font-size: 11px;
+        color: #8a9aa8;
+    }
+
+    .slot-skill .skill-desc {
+        font-size: 12px;
+        color: #c9b38b;
+        width: 100%; /* 让描述占一行 */
+        margin-top: 2px;
+    }
+
+.skill-empty {
+    color: #8a9aa8;
+    font-style: italic;
+}
+
+.btn-change {
+    background-color: #b89b7b;
+    color: #1e2b3a;
+    border: none;
+    padding: 4px 8px;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+/* 战法品质徽章 */
+.skill-quality {
+    display: inline-block;
+    padding: 2px 6px;
+    font-size: 11px;
+    font-weight: bold;
+    border-radius: 4px;
+    margin-left: 6px;
+}
+
+    .skill-quality.level-S {
+        background-color: gold;
+        color: #1e2b3a;
+    }
+
+    .skill-quality.level-A {
+        background-color: #b89b7b;
+        color: #1e2b3a;
+    }
+
+    .skill-quality.level-B {
+        background-color: #4a6c8f;
+        color: #f0e6d0;
+    }
+
+    .skill-quality.level-C {
+        background-color: #8a9aa8;
+        color: #1e2b3a;
+    }
+
+/* 战法选择器覆盖层 */
+.skill-selector-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(0, 0, 0, 0.7);
+    z-index: 1000;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.skill-selector-panel {
+    background-color: #1e2b3a;
+    border: 2px solid #b89b7b;
+    padding: 16px;
+    width: 350px;
+    max-height: 80vh;
+    overflow-y: auto;
+    overflow-x: hidden;
+    color: #f0e6d0;
+    box-sizing: border-box;
+}
+
+    .skill-selector-panel h4 {
+        color: #ffd966;
+        margin-top: 0;
+        margin-bottom: 12px;
+        border-bottom: 1px solid #b89b7b;
+        padding-bottom: 4px;
+    }
+
+.skill-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+.skill-item {
+    background-color: #2f3e4e;
+    padding: 8px 12px;
+    cursor: pointer;
+    border: 1px solid #3a4a5a;
+    transition: border-color 0.2s;
+}
+
+    .skill-item:hover {
+        border-color: #b89b7b;
+    }
+
+    .skill-item.disabled {
+        opacity: 0.7;
+        cursor: not-allowed;
+    }
+
+        .skill-item.disabled:hover {
+            border-color: #3a4a5a;
+        }
+
+.skill-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 4px;
 }
 
 .skill-name {
     font-weight: bold;
     color: #ffd966;
+    font-size: 14px;
 }
 
 .skill-desc {
-    color: #c9b38b;
     font-size: 12px;
-    flex: 1;
-    margin-left: 8px;
+    color: #c9b38b;
+    margin-bottom: 4px;
 }
 
-.skill-learn {
-    color: #8a9aa8;
+.skill-status {
+    margin-top: 4px;
+    padding: 2px 6px;
     font-size: 11px;
-    font-style: italic;
+    border-radius: 4px;
+    display: inline-block;
+    max-width: 100%;
+    word-break: break-word;
 }
 
+.status-available {
+    background-color: #2f3e4e;
+    color: #8a9aa8;
+}
+
+.status-equipped {
+    background-color: #2a5a2a;
+    color: #f0e6d0;
+}
+
+.status-other {
+    background-color: #5a4a2a;
+    color: #f0e6d0;
+}
+
+.btn-cancel {
+    background-color: #b89b7b;
+    color: #1e2b3a;
+    border: none;
+    padding: 8px 16px;
+    width: 100%;
+    font-weight: bold;
+    cursor: pointer;
+    text-align: center;
+    font-family: inherit;
+    font-size: 14px;
+}
+
+/* 底部信息（战法经验等） */
 .bottom-info {
     display: flex;
     justify-content: space-between;
@@ -766,135 +1038,154 @@ input:checked + .slider {
     color: #c9b38b;
 }
 
-/* ===== 新武将列表页面 (Warlord.razor) ===== */
-.general-grid {
+/* ===== 库藏页面 (Treasure.razor) ===== */
+.treasure-tabs {
+    display: flex;
+    gap: 2px;
+    background-color: #1e2b3a;
+    border-bottom: 2px solid #b89b7b;
+    margin-bottom: 12px;
+}
+
+    .treasure-tabs .tab {
+        flex: 1;
+        text-align: center;
+        padding: 8px 0;
+        background-color: #2f3e4e;
+        color: #c9b38b;
+        cursor: pointer;
+        font-size: 14px;
+    }
+
+        .treasure-tabs .tab.active {
+            background-color: #b89b7b;
+            color: #1e2b3a;
+            font-weight: bold;
+        }
+
+.skill-grid {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
-    gap: 10px;
+    gap: 8px;
     margin-top: 10px;
 }
 
-.general-card {
+.skill-card {
     background-color: #2f3e4e;
+    padding: 10px;
     border: 1px solid #3a4a5a;
     cursor: pointer;
-    transition: transform 0.1s;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
+    transition: border-color 0.2s;
 }
 
-    .general-card:hover {
-        /*transform: scale(1.02);*/
+    .skill-card:hover {
         border-color: #b89b7b;
     }
 
-.general-image {
-    width: 100%;
-    height: auto;
-    aspect-ratio: 240 / 348;
-    object-fit: cover;
-    background-color: #1e2b3a;
-    border-bottom: 1px solid #b89b7b;
-}
-
-.card-header {
+.skill-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 4px 8px;
+    margin-bottom: 4px;
 }
 
-.force-badge {
-    padding: 2px 6px;
-    font-size: 12px;
+.skill-name {
     font-weight: bold;
-}
-
-    .force-badge.魏 {
-        background-color: #4a6c8f;
-    }
-
-    .force-badge.蜀 {
-        background-color: #6b8f4a;
-    }
-
-    .force-badge.吴 {
-        background-color: #8f6b4a;
-    }
-
-    .force-badge.群 {
-        background-color: #8f4a6b;
-    }
-
-.star {
-    color: gold;
-    font-size: 12px;
-}
-
-.card-name {
-    font-weight: bold;
-    font-size: 16px;
     color: #ffd966;
-    padding: 0 8px;
-    margin: 4px 0;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    font-size: 14px;
 }
 
-.card-info {
+.skill-quality {
+    padding: 2px 6px;
+    font-size: 11px;
+    font-weight: bold;
+    border-radius: 4px;
+}
+
+    .skill-quality.level-S {
+        background-color: gold;
+        color: #1e2b3a;
+    }
+
+    .skill-quality.level-A {
+        background-color: #b89b7b;
+        color: #1e2b3a;
+    }
+
+    .skill-quality.level-B {
+        background-color: #4a6c8f;
+        color: #f0e6d0;
+    }
+
+    .skill-quality.level-C {
+        background-color: #8a9aa8;
+        color: #1e2b3a;
+    }
+
+.skill-desc {
     font-size: 12px;
     color: #c9b38b;
-    padding: 0 8px 8px 8px;
+    margin-bottom: 6px;
 }
 
-.info-row {
+.skill-tags {
     display: flex;
-    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-bottom: 6px;
 }
 
-/* ===== 武将列表页面增强样式 ===== */
-.warlord-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 10px;
+.tag {
+    background-color: #1e2b3a;
+    color: #c9b38b;
+    font-size: 10px;
+    padding: 2px 6px;
+    border-radius: 2px;
 }
 
-.filter-toggle {
-    background-color: #b89b7b;
-    color: #1e2b3a;
-    border: none;
-    padding: 6px 12px;
-    font-size: 14px;
-    cursor: pointer;
-    font-weight: bold;
+.skill-limit {
+    font-size: 11px;
+    color: #8a9aa8;
 }
 
-.filter-panel {
+/* ===== 通用模态框样式 (用于管理后台、战法详情等) ===== */
+.modal-overlay {
     position: fixed;
-    bottom: 60px;
+    top: 0;
     left: 0;
     right: 0;
-    max-width: 430px;
-    margin: 0 auto;
+    bottom: 0;
+    background-color: rgba(0, 0, 0, 0.7);
+    z-index: 1000;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.modal-content {
     background-color: #1e2b3a;
     border: 2px solid #b89b7b;
-    padding: 12px;
-    z-index: 200;
-    max-height: 70vh;
+    padding: 20px;
+    max-width: 600px;
+    width: 90%;
+    color: #f0e6d0;
+    max-height: 80vh;
     overflow-y: auto;
 }
 
-.filter-header {
+.modal-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 10px;
-    color: #ffd966;
-    font-weight: bold;
+    margin-bottom: 12px;
+    border-bottom: 1px solid #b89b7b;
+    padding-bottom: 4px;
 }
+
+    .modal-header span {
+        font-weight: bold;
+        color: #ffd966;
+    }
 
 .close-btn {
     background: none;
@@ -904,75 +1195,145 @@ input:checked + .slider {
     cursor: pointer;
 }
 
-.filter-group {
-    margin-bottom: 15px;
-}
-
-    .filter-group label {
-        color: #f0e6d0;
-        font-size: 14px;
-        display: block;
-        margin-bottom: 4px;
-    }
-
-.sort-bar {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    flex-wrap: wrap;
+.modal-body h4 {
+    margin-top: 0;
     margin-bottom: 8px;
+    color: #ffd966;
 }
 
-.sort-btn {
-    background-color: #2f3e4e;
-    border: 1px solid #b89b7b;
-    color: #f0e6d0;
-    padding: 4px 8px;
-    font-size: 12px;
+.modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 15px;
+    border-top: 1px solid #b89b7b;
+    padding-top: 10px;
+}
+
+.btn-learn {
+    background-color: #b89b7b;
+    color: #1e2b3a;
+    border: none;
+    padding: 8px 16px;
+    font-weight: bold;
     cursor: pointer;
 }
 
-    .sort-btn.active {
+    .btn-learn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+
+/* 详情模态框中的属性行 */
+.detail-row {
+    display: flex;
+    margin-bottom: 6px;
+    font-size: 13px;
+    color: #f0e6d0;
+}
+
+    .detail-row .label {
+        width: 80px;
+        color: #c9b38b;
+    }
+
+.full-description {
+    flex-wrap: wrap;
+}
+
+.learned-generals {
+    margin-top: 12px;
+    padding: 8px;
+    background-color: #1e2b3a;
+    border-left: 3px solid #b89b7b;
+    font-size: 13px;
+}
+
+.warning-message {
+    color: #ff6b6b;
+    font-size: 12px;
+    margin-top: 8px;
+}
+
+/* ===== 管理后台页面 (Admin.razor) ===== */
+.admin-tabs {
+    display: flex;
+    gap: 2px;
+    background-color: #1e2b3a;
+    border-bottom: 2px solid #b89b7b;
+    margin-bottom: 12px;
+}
+
+.tab-btn {
+    flex: 1;
+    text-align: center;
+    padding: 8px 0;
+    background-color: #2f3e4e;
+    color: #c9b38b;
+    cursor: pointer;
+    font-size: 14px;
+    border: none;
+}
+
+    .tab-btn.active {
         background-color: #b89b7b;
         color: #1e2b3a;
         font-weight: bold;
     }
 
-.sort-order {
-    background-color: #2f3e4e;
-    border: 1px solid #b89b7b;
+.admin-table {
+    width: 100%;
+    border-collapse: collapse;
     color: #f0e6d0;
-    padding: 4px 8px;
-    font-size: 14px;
-    cursor: pointer;
-    min-width: 32px;
+    font-size: 12px;
 }
 
-.checkbox-label {
-    display: inline-block;
-    margin-right: 12px;
-    font-size: 13px;
-    color: #f0e6d0;
-}
-
-    .checkbox-label input {
-        margin-right: 4px;
-        vertical-align: middle;
+    .admin-table th {
+        background-color: #1e2b3a;
+        padding: 6px;
+        border: 1px solid #b89b7b;
     }
 
-.apply-filter {
-    background-color: #b89b7b;
-    color: #1e2b3a;
-    border: none;
-    padding: 8px 12px;
-    width: 100%;
-    font-weight: bold;
-    cursor: pointer;
-    margin-top: 10px;
-    font-size: 14px;
+    .admin-table td {
+        padding: 4px 6px;
+        border: 1px solid #3a4a5a;
+    }
+
+    .admin-table input {
+        background-color: #1e2b3a;
+        border: 1px solid #b89b7b;
+        color: #f0e6d0;
+        padding: 2px 4px;
+        width: 100%;
+    }
+
+/* 表单行（用于模态框内） */
+.form-row {
+    display: flex;
+    align-items: center;
+    margin-bottom: 8px;
 }
 
-/* Excel 导入页面 */
+    .form-row label {
+        width: 120px;
+        color: #c9b38b;
+    }
+
+    .form-row input[type="text"],
+    .form-row input[type="number"] {
+        flex: 1;
+        background-color: #1e2b3a;
+        border: 1px solid #b89b7b;
+        color: #f0e6d0;
+        padding: 4px 8px;
+    }
+
+    .form-row input[type="checkbox"] {
+        width: 20px;
+        height: 20px;
+    }
+
+/* Excel 导入页面样式 */
 .mapping-panel, .preview-panel {
     background-color: #2f3e4e;
     padding: 15px;
@@ -1040,441 +1401,245 @@ input:checked + .slider {
         cursor: not-allowed;
     }
 
-/* 战法槽样式 */
-.skill-slots {
-    margin-top: 20px;
-    border-top: 1px solid #b89b7b;
-    padding-top: 10px;
-}
-
-.skill-slot {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    background-color: #2f3e4e;
-    padding: 8px;
-    margin-bottom: 8px;
-    border: 1px solid #3a4a5a;
-}
-
-.slot-label {
-    width: 70px;
-    color: #ffd966;
-    font-weight: bold;
-}
-
-.slot-skill {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px;
-    flex: 1;
-}
-
-    .slot-skill .skill-name {
-        font-weight: bold;
-        color: #ffd966;
-        margin-right: 8px;
-    }
-
-    .slot-skill .skill-quality {
-        padding: 2px 6px;
-        font-size: 11px;
-        font-weight: bold;
-        border-radius: 4px;
-    }
-    .slot-skill .skill-level {
-        font-size: 11px;
-        color: #8a9aa8;
-    }
-
-    .slot-skill .skill-desc {
-        font-size: 12px;
-        color: #c9b38b;
-        width: 100%; /* 让描述占一行 */
-        margin-top: 2px;
-    }
-
-.skill-empty {
-    color: #8a9aa8;
-    font-style: italic;
-}
-
-.btn-change {
+/* ===== 公共按钮样式 ===== */
+.btn-primary {
     background-color: #b89b7b;
     color: #1e2b3a;
     border: none;
+    padding: 6px 12px;
+    font-size: 12px;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+.btn-secondary {
+    background-color: #2f3e4e;
+    border: 1px solid #b89b7b;
+    color: #f0e6d0;
     padding: 4px 8px;
     font-size: 12px;
     cursor: pointer;
 }
 
-
-/* 战法选择器覆盖层 */
-.skill-selector-overlay {
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background-color: rgba(0, 0, 0, 0.7);
-    z-index: 1000;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-}
-
-.skill-selector-panel {
-    background-color: #1e2b3a;
-    border: 2px solid #b89b7b;
-    padding: 16px;
-    width: 350px; /* 固定宽度，适配手机屏幕 */
-    max-height: 80vh;
-    overflow-y: auto; /* 保留垂直滚动 */
-    overflow-x: hidden; /* 禁止水平滚动 */
-    color: #f0e6d0;
-    box-sizing: border-box; /* 内边距包含在宽度内 */
-}
-
-    .skill-selector-panel h4 {
-        color: #ffd966;
-        margin-top: 0;
-        margin-bottom: 12px;
-        border-bottom: 1px solid #b89b7b;
-        padding-bottom: 4px;
-    }
-
-.skill-list {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    margin-bottom: 16px;
-}
-
-.skill-item {
-    display: flex;
-    flex-direction: column;
-    background-color: #2f3e4e;
-    padding: 8px 12px;
-    cursor: pointer;
-    border: 1px solid #3a4a5a;
-    transition: border-color 0.2s;
-}
-
-    .skill-item:hover {
-        border-color: #b89b7b;
-    }
-
-.skill-name {
-    font-weight: bold;
-    color: #ffd966;
-    display: block;
-    margin-bottom: 4px;
-}
-
-.skill-desc {
-    font-size: 12px;
-    color: #c9b38b;
-    margin-bottom: 4px;
-}
-
-.btn-cancel {
+.btn-success {
     background-color: #b89b7b;
     color: #1e2b3a;
     border: none;
-    padding: 8px 16px;
-    width: 100%;
-    font-weight: bold;
+    padding: 6px 12px;
     cursor: pointer;
-    text-align: center;
-    font-family: inherit;
-    font-size: 14px;
+    font-weight: bold;
 }
 
-/* ===== 库藏页面 (Treasure.razor) ===== */
-.treasure-tabs {
-    display: flex;
-    gap: 2px;
-    background-color: #1e2b3a;
-    border-bottom: 2px solid #b89b7b;
-    margin-bottom: 12px;
+/* 管理后台模态框两列布局 */
+.modal-wide {
+    max-width: 800px; /* 比原来更宽以适应两列 */
+    width: 95%;
 }
 
-    .treasure-tabs .tab {
-        flex: 1;
-        text-align: center;
-        padding: 8px 0;
-        background-color: #2f3e4e;
-        color: #c9b38b;
-        cursor: pointer;
-        font-size: 14px;
-    }
-
-        .treasure-tabs .tab.active {
-            background-color: #b89b7b;
-            color: #1e2b3a;
-            font-weight: bold;
-        }
-
-.skill-grid {
+.form-grid {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+}
+
+.form-column {
+    display: flex;
+    flex-direction: column;
     gap: 8px;
-    margin-top: 10px;
 }
 
-.skill-card {
-    background-color: #2f3e4e;
-    padding: 10px;
-    border: 1px solid #3a4a5a;
-    cursor: pointer;
-    transition: border-color 0.2s;
-}
-
-    .skill-card:hover {
-        border-color: #b89b7b;
-    }
-
-.skill-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 4px;
-}
-
-.skill-name {
-    font-weight: bold;
+.form-group-title {
     color: #ffd966;
-    font-size: 14px;
-}
-
-.skill-level {
-    padding: 2px 6px;
-    font-size: 11px;
-    font-weight: bold;
-    border-radius: 4px;
-}
-
-.level-S {
-    background-color: gold;
-    color: #1e2b3a;
-}
-
-.level-A {
-    background-color: #b89b7b;
-    color: #1e2b3a;
-}
-
-.level-B {
-    background-color: #4a6c8f;
-    color: #f0e6d0;
-}
-
-.level-C {
-    background-color: #8a9aa8;
-    color: #1e2b3a;
-}
-
-.skill-desc {
-    font-size: 12px;
-    color: #c9b38b;
-    margin-bottom: 6px;
-}
-
-.skill-tags {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-    margin-bottom: 6px;
-}
-
-.tag {
-    background-color: #1e2b3a;
-    color: #c9b38b;
-    font-size: 10px;
-    padding: 2px 6px;
-    border-radius: 2px;
-}
-
-.skill-limit {
-    font-size: 11px;
-    color: #8a9aa8;
-}
-
-/* 战法品质徽章 */
-.skill-quality {
-    display: inline-block;
-    padding: 2px 6px;
-    font-size: 11px;
-    font-weight: bold;
-    border-radius: 4px;
-    margin-left: 6px;
-}
-
-    .skill-quality.level-S {
-        background-color: gold;
-        color: #1e2b3a;
-    }
-
-    .skill-quality.level-A {
-        background-color: #b89b7b;
-        color: #1e2b3a;
-    }
-
-    .skill-quality.level-B {
-        background-color: #4a6c8f;
-        color: #f0e6d0;
-    }
-
-    .skill-quality.level-C {
-        background-color: #8a9aa8;
-        color: #1e2b3a;
-    }
-
-/* 战法卡片中的等级行 */
-.skill-level-row {
-    font-size: 11px;
-    color: #8a9aa8;
-    margin-bottom: 4px;
-}
-
-/* 详情模态框中的属性行 */
-.detail-row {
-    display: flex;
-    margin-bottom: 6px;
-    font-size: 13px;
-    color: #f0e6d0;
-}
-
-    .detail-row .label {
-        width: 80px;
-        color: #c9b38b;
-    }
-
-/* 模态框 */
-.modal-overlay {
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background-color: rgba(0, 0, 0, 0.7);
-    z-index: 1000;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-}
-
-.modal-content {
-    background-color: #1e2b3a;
-    border: 2px solid #b89b7b;
-    padding: 20px;
-    max-width: 400px;
-    width: 90%;
-    color: #f0e6d0;
-}
-
-.modal-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 12px;
+    margin: 0 0 8px 0;
     border-bottom: 1px solid #b89b7b;
     padding-bottom: 4px;
+    font-size: 14px;
 }
 
-    .modal-header span {
-        font-weight: bold;
-        color: #ffd966;
-    }
 
-.close-btn {
-    background: none;
-    border: none;
-    color: #f0e6d0;
-    font-size: 18px;
-    cursor: pointer;
+/* 确保所有元素使用边框盒模型，避免宽度计算溢出 */
+* {
+    box-sizing: border-box;
 }
 
-.modal-body h4 {
-    margin-top: 0;
-    margin-bottom: 8px;
-    color: #ffd966;
+/* 顶栏资源区域：六列等宽，但允许内容换行和溢出处理 */
+.resources {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 2px;
+    margin-top: 6px;
 }
 
-.limit-warning {
-    color: #ff6b6b;
-    font-size: 12px;
-    margin-top: 8px;
-}
-
-/* 战法选择器中的状态徽章 */
-.skill-status {
-    margin-top: auto; /* 推到底部 */
-    padding: 2px 6px;
-    font-size: 11px;
-    border-radius: 4px;
-    align-self: flex-start; /* 或者自适应宽度 */
-}
-
-.status-available {
-    background-color: #2f3e4e;
-    color: #8a9aa8;
-}
-
-.status-equipped {
-    background-color: #2a5a2a;
-    color: #f0e6d0;
-}
-
-.status-other {
-    background-color: #5a4a2a;
-    color: #f0e6d0;
-}
-
-/* 不可点击的卡片样式 */
-.skill-item.disabled {
-    opacity: 0.7;
-    cursor: not-allowed;
-}
-
-    .skill-item.disabled:hover {
-        border-color: #3a4a5a;
-    }
-
-.modal-footer {
+/* 单个资源格子：使用最小宽度0防止溢出，内容垂直排列 */
+.resource-item {
     display: flex;
-    justify-content: flex-end;
-    gap: 10px;
-    margin-top: 15px;
-    border-top: 1px solid #b89b7b;
-    padding-top: 10px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 4px 0 2px 0; /* 适当减少内边距 */
+    background-color: #2f3e4e;
+    border-radius: 0;
+    min-height: 60px; /* 稍微降低高度 */
+    min-width: 0; /* 允许内容收缩 */
 }
 
-.btn-learn {
-    background-color: #b89b7b;
-    color: #1e2b3a;
-    border: none;
-    padding: 8px 16px;
-    font-weight: bold;
-    cursor: pointer;
+/* 资源图标固定大小 */
+.resource-icon img {
+    width: 22px; /* 略微缩小 */
+    height: 22px;
+    display: block;
+    margin-bottom: 1px;
 }
 
-    .btn-learn:disabled {
-        opacity: 0.5;
-        cursor: not-allowed;
+/* 资源数值：强制单行显示，超出省略 */
+.resource-value {
+    font-size: 12px;
+    color: #f0e6d0;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+    padding: 0 2px;
+}
+
+/* 资源上限数值：同样强制单行，防止换行 */
+.resource-capacity {
+    font-size: 10px;
+    color: #8a9aa8;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+    padding: 0 2px;
+}
+
+/* 小屏幕适配：进一步缩小字体和图标 */
+@media (max-width: 380px) {
+    .resource-icon img {
+        width: 18px;
+        height: 18px;
     }
 
-.warning-message {
-    color: #ff6b6b;
-    font-size: 12px;
-    margin-top: 8px;
+    .resource-value {
+        font-size: 10px;
+    }
+
+    .resource-capacity {
+        font-size: 8px;
+    }
 }
 
-.learned-generals {
-    margin-top: 12px;
-    padding: 8px;
-    background-color: #1e2b3a;
-    border-left: 3px solid #b89b7b;
-    font-size: 13px;
+/* 动态内容区：增加内边距，避免被固定栏遮挡内容 */
+.content {
+    margin-top: 110px; /* 顶栏高度，根据实际情况调整 */
+    margin-bottom: 60px; /* 底栏高度，根据实际情况调整 */
+    padding: 12px 8px; /* 增加左右内边距，防止内容贴边 */
+    overflow-y: auto;
+    color: #f0e6d0;
 }
+
+/* 玩家信息行：确保名称和统计信息不被挤压 */
+.player-info {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 4px;
+    flex-wrap: wrap; /* 允许在小屏幕上换行 */
+}
+
+.player-name {
+    font-weight: bold;
+    color: #ffd966;
+    font-size: 16px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 60%; /* 防止名称过长挤压其他内容 */
+}
+
+.player-stats {
+    display: flex;
+    gap: 6px;
+    color: #c9b38b;
+    font-size: 14px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+/* 单个统计项（势力、领地、时间） */
+.stat {
+    background: none;
+    padding: 0;
+    border-radius: 0;
+    color: inherit;
+    white-space: nowrap;
+}
+
+/* 底部导航栏：确保按钮不溢出 */
+.bottom-nav {
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    background-color: #1e2b3a;
+    border-top: 2px solid #b89b7b;
+    padding: 4px 0; /* 减少垂直内边距 */
+    box-shadow: 0 -2px 4px rgba(0,0,0,0.3);
+    max-width: 430px;
+    margin: 0 auto;
+    box-sizing: border-box;
+}
+
+.nav-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    color: #8a9aa8;
+    text-decoration: none;
+    font-size: 11px; /* 缩小字体 */
+    padding: 4px 2px; /* 减少左右内边距 */
+    border-radius: 0;
+    transition: color 0.2s;
+}
+
+.nav-icon {
+    font-size: 18px; /* 缩小图标 */
+    margin-bottom: 2px;
+}
+
+.nav-text {
+    font-size: 10px;
+    white-space: nowrap;
+}
+
+/* 标签复选框样式 */
+.tag-checkbox {
+    display: inline-flex;
+    align-items: center;
+    background-color: #2f3e4e;
+    padding: 4px 8px;
+    border-radius: 16px;
+    cursor: pointer;
+    font-size: 12px;
+    color: #f0e6d0;
+    border: 1px solid #3a4a5a;
+    transition: background-color 0.2s;
+}
+
+    .tag-checkbox input {
+        margin-right: 4px;
+        width: 14px;
+        height: 14px;
+    }
+
+    .tag-checkbox.tag-special {
+        background-color: #b89b7b;
+        color: #1e2b3a;
+        border-color: #ffd966;
+    }
+
+        .tag-checkbox.tag-special input {
+            accent-color: #1e2b3a;
+        }

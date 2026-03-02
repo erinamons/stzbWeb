@@ -1,269 +1,176 @@
 ﻿using System;
+using System.Collections.Generic;
+using System.Text.Json;
+using System.Threading.Tasks;
 
 namespace stzbWeb.Services;
 
 public class PlayerState
 {
-    // 货币上限 9999万
-    private const int JadeCap = 99_990_000;
-    private const int CoinCap = 99_990_000;
+    private readonly GameDataService _gameDataService;
+    private readonly BuildingService _buildingService;
 
-    // 玩家基本信息
+    public PlayerState(GameDataService gameDataService, BuildingService buildingService)
+    {
+        _gameDataService = gameDataService;
+        _buildingService = buildingService;
+        _buildingService.OnBuildingsChanged += async () => await ReloadAsync();
+    }
+
     public string PlayerName { get; set; } = "率土之滨";
-    public string UserId { get; set; } = "10086"; // 用户ID，仅展示
+    public string UserId { get; set; } = "10086";
+    public int Power { get; set; } = 1250;
+    public int Territory { get; set; } = 8;
 
-    // 资源（初始值调整）
-    private int _wood = 5000;
-    private int _iron = 5000;
-    private int _stone = 5000;
-    private int _food = 5000;
-    private int _jade = 168;
-    private int _coin = 5240;
-    private int _resourceCapacity = 5000; // 初始上限
+    private int _wood;
+    private int _iron;
+    private int _stone;
+    private int _food;
+    private int _jade;
+    private int _coin;
+    private int _resourceCapacity;
 
     public int Wood
     {
         get => _wood;
-        private set => _wood = value;
+        set => SetField(ref _wood, value);
     }
     public int Iron
     {
         get => _iron;
-        private set => _iron = value;
+        set => SetField(ref _iron, value);
     }
     public int Stone
     {
         get => _stone;
-        private set => _stone = value;
+        set => SetField(ref _stone, value);
     }
     public int Food
     {
         get => _food;
-        private set => _food = value;
+        set => SetField(ref _food, value);
     }
     public int Jade
     {
         get => _jade;
-        set
-        {
-            if (value > JadeCap) value = JadeCap;
-            if (_jade != value)
-            {
-                _jade = value;
-                NotifyStateChanged();
-            }
-        }
+        set => SetField(ref _jade, value);
     }
-
     public int Coin
     {
         get => _coin;
-        set
-        {
-            if (value > CoinCap) value = CoinCap;
-            if (_coin != value)
-            {
-                _coin = value;
-                NotifyStateChanged();
-            }
-        }
+        set => SetField(ref _coin, value);
     }
-
-
     public int ResourceCapacity
     {
         get => _resourceCapacity;
-        set
-        {
-            if (_resourceCapacity != value)
-            {
-                _resourceCapacity = value;
-                // 调整现有资源不超过新容量
-                Wood = Math.Min(Wood, value);
-                Iron = Math.Min(Iron, value);
-                Stone = Math.Min(Stone, value);
-                Food = Math.Min(Food, value);
-                NotifyStateChanged();
-            }
-        }
+        set => SetField(ref _resourceCapacity, value);
     }
-    // 势力值、领地数量（示例）
-    public int Power { get; set; } = 1250;
-    public int Territory { get; set; } = 8;
 
     public event Action OnChange;
 
-    private void SetResource(ref int field, int newValue, int capacity)
+    private void SetField<T>(ref T field, T value)
     {
-        if (field != newValue)
+        if (!EqualityComparer<T>.Default.Equals(field, value))
         {
-            if (newValue > capacity)
-                newValue = capacity; // 自动截断到上限，或者我们可以返回bool，但这里用自动截断
-            field = newValue;
+            field = value;
             NotifyStateChanged();
         }
     }
 
-    // 返回 bool 表示操作是否成功（是否因上限而失败）
-    public bool TryAddWood(int amount)
+    private void NotifyStateChanged() => OnChange?.Invoke();
+
+    public async Task InitializeAsync()
     {
-        int newValue = Wood + amount;
-        if (newValue > ResourceCapacity)
-            return false;
-        Wood = newValue;
-        return true;
+        await ReloadAsync();
     }
 
-    public bool TryAddIron(int amount)
+    public async Task ReloadAsync()
     {
-        int newValue = Iron + amount;
-        if (newValue > ResourceCapacity)
-            return false;
-        Iron = newValue;
-        return true;
-    }
-
-    public bool TryAddStone(int amount)
-    {
-        int newValue = Stone + amount;
-        if (newValue > ResourceCapacity)
-            return false;
-        Stone = newValue;
-        return true;
-    }
-
-    public bool TryAddFood(int amount)
-    {
-        int newValue = Food + amount;
-        if (newValue > ResourceCapacity)
-            return false;
-        Food = newValue;
-        return true;
-    }
-
-    // 尝试同时增加四种基础资源，返回是否全部成功
-    public bool TryAddAllResources(int amount)
-    {
-        int maxAddWood = ResourceCapacity - Wood;
-        int maxAddIron = ResourceCapacity - Iron;
-        int maxAddStone = ResourceCapacity - Stone;
-        int maxAddFood = ResourceCapacity - Food;
-
-        if (amount <= maxAddWood && amount <= maxAddIron && amount <= maxAddStone && amount <= maxAddFood)
+        try
         {
-            Wood += amount;
-            Iron += amount;
-            Stone += amount;
-            Food += amount;
-            return true;
+            Console.WriteLine("PlayerState.ReloadAsync 开始");
+            var doc = await _gameDataService.GetGameDataAsync();
+            var root = doc.RootElement;
+
+            if (!root.TryGetProperty("Resources", out var resources))
+            {
+                Console.WriteLine("错误：返回的 JSON 中缺少 'Resources' 属性");
+                return;
+            }
+
+            int oldCapacity = ResourceCapacity;
+            ResourceCapacity = resources.TryGetProperty("ResourceCapacity", out var cap) ? cap.GetInt32() : 5000;
+            Console.WriteLine($"ResourceCapacity 从 {oldCapacity} 更新为 {ResourceCapacity}");
+
+            Wood = resources.TryGetProperty("Wood", out var wood) ? wood.GetInt32() : 5000;
+            Iron = resources.TryGetProperty("Iron", out var iron) ? iron.GetInt32() : 5000;
+            Stone = resources.TryGetProperty("Stone", out var stone) ? stone.GetInt32() : 5000;
+            Food = resources.TryGetProperty("Food", out var food) ? food.GetInt32() : 5000;
+            Jade = resources.TryGetProperty("Jade", out var jade) ? jade.GetInt32() : 168;
+            Coin = resources.TryGetProperty("Coin", out var coin) ? coin.GetInt32() : 5240;
         }
-        else
+        catch (Exception ex)
         {
-            // 不能全部增加，则增加到各自上限（即拉满）
-            Wood = ResourceCapacity;
-            Iron = ResourceCapacity;
-            Stone = ResourceCapacity;
-            Food = ResourceCapacity;
-            return false;
+            Console.WriteLine($"ReloadAsync 异常: {ex}");
         }
     }
 
-
-    // 资源操作方法
-    public void AddJade(int amount)
+    private async Task<ResourceUpdateResult> UpdateResourceAsync(string key, int newValue)
     {
-        int newValue = Jade + amount;
-        if (newValue > JadeCap) newValue = JadeCap;
-        Jade = newValue; // 通过setter会触发截断和通知
+        var updates = new Dictionary<string, int> { { key, newValue } };
+        var result = await _gameDataService.UpdateResourcesAsync(updates);
+        if (result.Success && result.Details.TryGetValue(key, out var detail))
+        {
+            switch (key)
+            {
+                case "Wood": Wood = detail.NewValue; break;
+                case "Iron": Iron = detail.NewValue; break;
+                case "Stone": Stone = detail.NewValue; break;
+                case "Food": Food = detail.NewValue; break;
+                case "Jade": Jade = detail.NewValue; break;
+                case "Coin": Coin = detail.NewValue; break;
+            }
+        }
+        return result;
     }
 
-    public void AddCoin(int amount)
+    public async Task<ResourceUpdateResult> AddWoodAsync(int amount) => await UpdateResourceAsync("Wood", Wood + amount);
+    public async Task<ResourceUpdateResult> AddIronAsync(int amount) => await UpdateResourceAsync("Iron", Iron + amount);
+    public async Task<ResourceUpdateResult> AddStoneAsync(int amount) => await UpdateResourceAsync("Stone", Stone + amount);
+    public async Task<ResourceUpdateResult> AddFoodAsync(int amount) => await UpdateResourceAsync("Food", Food + amount);
+    public async Task<ResourceUpdateResult> AddJadeAsync(int amount) => await UpdateResourceAsync("Jade", Jade + amount);
+    public async Task<ResourceUpdateResult> AddCoinAsync(int amount) => await UpdateResourceAsync("Coin", Coin + amount);
+
+    public async Task<ResourceUpdateResult> SetWoodAsync(int value) => await UpdateResourceAsync("Wood", value);
+    public async Task<ResourceUpdateResult> SetIronAsync(int value) => await UpdateResourceAsync("Iron", value);
+    public async Task<ResourceUpdateResult> SetStoneAsync(int value) => await UpdateResourceAsync("Stone", value);
+    public async Task<ResourceUpdateResult> SetFoodAsync(int value) => await UpdateResourceAsync("Food", value);
+    public async Task<ResourceUpdateResult> SetJadeAsync(int value) => await UpdateResourceAsync("Jade", value);
+    public async Task<ResourceUpdateResult> SetCoinAsync(int value) => await UpdateResourceAsync("Coin", value);
+
+    public async Task<ResourceUpdateResult> AddAllResourcesAsync(int amount)
     {
-        int newValue = Coin + amount;
-        if (newValue > CoinCap) newValue = CoinCap;
-        Coin = newValue;
+        var updates = new Dictionary<string, int>
+        {
+            { "Wood", Wood + amount },
+            { "Iron", Iron + amount },
+            { "Stone", Stone + amount },
+            { "Food", Food + amount }
+        };
+        var result = await _gameDataService.UpdateResourcesAsync(updates);
+        if (result.Success)
+        {
+            if (result.Details.TryGetValue("Wood", out var w)) Wood = w.NewValue;
+            if (result.Details.TryGetValue("Iron", out var i)) Iron = i.NewValue;
+            if (result.Details.TryGetValue("Stone", out var s)) Stone = s.NewValue;
+            if (result.Details.TryGetValue("Food", out var f)) Food = f.NewValue;
+        }
+        return result;
     }
 
-    public void SetJade(int value)
-    {
-        Jade = value; // setter会处理上限
-    }
-    public void SetCoin(int value)
-    {
-        Coin = value;
-    }
-
-    // 单独设置资源的方法（后台用），也返回bool
-    public bool SetWood(int value)
-    {
-        if (value > ResourceCapacity) return false;
-        Wood = value;
-        return true;
-    }
-    public bool SetIron(int value)
-    {
-        if (value > ResourceCapacity) return false;
-        Iron = value;
-        return true;
-    }
-    public bool SetStone(int value)
-    {
-        if (value > ResourceCapacity) return false;
-        Stone = value;
-        return true;
-    }
-    public bool SetFood(int value)
-    {
-        if (value > ResourceCapacity) return false;
-        Food = value;
-        return true;
-    }
-
-
-    // 批量增加所有基础资源
-    public void AddAllResources(int amount)
-    {
-        Wood += amount;
-        Iron += amount;
-        Stone += amount;
-        Food += amount;
-        NotifyStateChanged();
-    }
-
-    public int AddWood(int amount)
-    {
-        int before = Wood;
-        Wood = Math.Min(Wood + amount, ResourceCapacity);
-        return Wood - before;
-    }
-
-    public int AddIron(int amount)
-    {
-        int before = Iron;
-        Iron = Math.Min(Iron + amount, ResourceCapacity);
-        return Iron - before;
-    }
-
-    public int AddStone(int amount)
-    {
-        int before = Stone;
-        Stone = Math.Min(Stone + amount, ResourceCapacity);
-        return Stone - before;
-    }
-
-    public int AddFood(int amount)
-    {
-        int before = Food;
-        Food = Math.Min(Food + amount, ResourceCapacity);
-        return Food - before;
-    }
-
-    // 修改玩家名称
     public void SetPlayerName(string newName)
     {
         PlayerName = newName;
         NotifyStateChanged();
     }
-
-    private void NotifyStateChanged() => OnChange?.Invoke();
 }

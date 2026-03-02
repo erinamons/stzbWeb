@@ -44,18 +44,24 @@
 </div>
 
 @code {
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
         BuildingService.OnBuildingsChanged += StateHasChanged;
+        await BuildingService.InitializeAsync();
     }
 
-    private void Upgrade(string id)
+    private async Task Upgrade(string id)
     {
-        BuildingService.Upgrade(id);
+        var success = await BuildingService.UpgradeAsync(id);
+        if (success && id == "warehouse")
+        {
+            await PlayerState.ReloadAsync();
+            StateHasChanged(); // 强制重绘
+        }
     }
 
     public void Dispose()
     {
         BuildingService.OnBuildingsChanged -= StateHasChanged;
     }
-} 
+}

@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk.Web">
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
@@ -7,12 +7,30 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="10.0.3" />
-    <PackageReference Include="Swashbuckle.AspNetCore" Version="6.6.2" />
+    <Content Remove="wwwroot\images\coin.png" />
+    <Content Remove="wwwroot\images\food.png" />
+    <Content Remove="wwwroot\images\iron.png" />
+    <Content Remove="wwwroot\images\jade.png" />
+    <Content Remove="wwwroot\images\stone.png" />
+    <Content Remove="wwwroot\images\wood.png" />
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="wwwroot\data\" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="8.0.24" />
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="10.1.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Folder Include="App_Data\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="wwwroot\images\resources\coin.png" />
+    <None Include="wwwroot\images\resources\food.png" />
+    <None Include="wwwroot\images\resources\iron.png" />
+    <None Include="wwwroot\images\resources\jade.png" />
+    <None Include="wwwroot\images\resources\stone.png" />
+    <None Include="wwwroot\images\resources\wood.png" />
   </ItemGroup>
 
 </Project>

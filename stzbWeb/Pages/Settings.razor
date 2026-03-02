@@ -1,9 +1,11 @@
 ﻿@page "/settings"
 @using stzbWeb.Models
+@using stzbWeb.Services
 @using Microsoft.JSInterop
-@inject IJSRuntime JS
 @inject PlayerState PlayerState
 @inject BuildingService BuildingService
+@inject IJSRuntime JS
+@implements IDisposable
 
 <h3>系统设置</h3>
 
@@ -12,7 +14,7 @@
     <h4>修改用户信息</h4>
     <div class="setting-item">
         <label>用户ID：</label>
-        <span>@PlayerState.UserId</span> @* 仅展示，不可修改 *@
+        <span>@PlayerState.UserId</span>
     </div>
     <div class="setting-item">
         <label>更改名称：</label>
@@ -77,7 +79,7 @@
                 }
             </div>
 
-            <!-- 资源增加（单个资源） -->
+            <!-- 资源增加 -->
             <div class="admin-section">
                 <h5>资源增加</h5>
                 @foreach (var res in resourceItems)
@@ -114,12 +116,12 @@
                 <h5>爆率修改</h5>
                 <p>暂未实现</p>
             </div>
-        </div>
 
-        <!-- 在后台管理区域内，例如在 admin-panel 的末尾 -->
-        <div class="admin-section">
-            <h5>数据导入</h5>
-            <button class="btn-admin" @onclick="NavigateToImport">从Excel导入武将</button>
+            <!-- 在后台管理区域末尾，爆率修改之后添加 -->
+            <div class="admin-section">
+                <h5>高级管理</h5>
+                <button class="btn-admin" @onclick="NavigateToAdmin">进入管理后台</button>
+            </div>
         </div>
     }
 </div>
@@ -129,11 +131,13 @@
     private void ChangePlayerName()
     {
         if (!string.IsNullOrWhiteSpace(newPlayerName))
+        {
             PlayerState.SetPlayerName(newPlayerName);
+            newPlayerName = "";
+        }
     }
 
-    // 后台管理密码验证
-    private const string AdminPassword = "admin123"; // 预设密码
+    private const string AdminPassword = "admin123";
     private string adminPassword = "";
     private bool isAdminAuthenticated = false;
     private bool showPasswordError = false;
@@ -151,42 +155,40 @@
         }
     }
 
-    // 一键破解开关
     private bool oneClickHack = false;
-
-    // 建筑升级
     private bool showCustomBuildings = false;
     private void ToggleCustomBuildings() => showCustomBuildings = !showCustomBuildings;
 
-    private void MaxAllBuildings()
+    private async Task MaxAllBuildings()
     {
-        foreach (var building in BuildingService.GetAllBuildings())
-        {
-            // 直接设置等级为最大等级
-            while (building.Level < building.MaxLevel)
-                BuildingService.Upgrade(building.Id);
-        }
+        var success = await BuildingService.MaxAllAsync();
+        await JS.InvokeVoidAsync("alert", success ? "所有建筑已满级！" : "操作失败");
     }
 
-    private void UpgradeAllBuildingsByOne()
+    private async Task UpgradeAllBuildingsByOne()
     {
         foreach (var building in BuildingService.GetAllBuildings())
         {
             if (building.Level < building.MaxLevel)
-                BuildingService.Upgrade(building.Id);
+                await BuildingService.UpgradeAsync(building.Id);
         }
+        await JS.InvokeVoidAsync("alert", "所有建筑已升级一级！");
     }
 
-    private void UpgradeBuilding(string id) => BuildingService.Upgrade(id);
+    private async Task UpgradeBuilding(string id)
+    {
+        var success = await BuildingService.UpgradeAsync(id);
+        if (!success)
+            await JS.InvokeVoidAsync("alert", "升级失败");
+    }
 
-    // 资源增加
     private List<ResourceItem> resourceItems = new()
-{
-    new ResourceItem { Name = "木材", Type = ResourceType.Wood, CustomAmount = 99999 },
-    new ResourceItem { Name = "铁矿", Type = ResourceType.Iron, CustomAmount = 99999 },
-    new ResourceItem { Name = "石料", Type = ResourceType.Stone, CustomAmount = 99999 },
-    new ResourceItem { Name = "粮草", Type = ResourceType.Food, CustomAmount = 99999 }
-};
+    {
+        new ResourceItem { Name = "木材", Type = ResourceType.Wood, CustomAmount = 99999 },
+        new ResourceItem { Name = "铁矿", Type = ResourceType.Iron, CustomAmount = 99999 },
+        new ResourceItem { Name = "石料", Type = ResourceType.Stone, CustomAmount = 99999 },
+        new ResourceItem { Name = "粮草", Type = ResourceType.Food, CustomAmount = 99999 }
+    };
 
     private enum ResourceType { Wood, Iron, Stone, Food }
 
@@ -199,55 +201,112 @@
 
     private async Task AddSingleResource(ResourceType type, int amount)
     {
-        int added = 0;
+        Console.WriteLine($"AddSingleResource: type={type}, amount={amount}");
+        ResourceUpdateResult result = null;
         switch (type)
         {
-            case ResourceType.Wood: added = PlayerState.AddWood(amount); break;
-            case ResourceType.Iron: added = PlayerState.AddIron(amount); break;
-            case ResourceType.Stone: added = PlayerState.AddStone(amount); break;
-            case ResourceType.Food: added = PlayerState.AddFood(amount); break;
+            case ResourceType.Wood:
+                result = await PlayerState.AddWoodAsync(amount);
+                break;
+            case ResourceType.Iron:
+                result = await PlayerState.AddIronAsync(amount);
+                break;
+            case ResourceType.Stone:
+                result = await PlayerState.AddStoneAsync(amount);
+                break;
+            case ResourceType.Food:
+                result = await PlayerState.AddFoodAsync(amount);
+                break;
         }
-        if (added < amount)
+        if (result == null)
         {
-            await JS.InvokeVoidAsync("alert", $"{type}资源已达上限，实际增加了 {added}！");
+            await JS.InvokeVoidAsync("alert", "操作失败：服务器返回空数据");
+        }
+        else if (result.Success)
+        {
+            if (string.IsNullOrEmpty(result.Message))
+                await JS.InvokeVoidAsync("alert", "操作成功");
+            else
+                await JS.InvokeVoidAsync("alert", result.Message);
+        }
+        else
+        {
+            await JS.InvokeVoidAsync("alert", "操作失败：" + result.Message);
         }
     }
 
     private async Task AddAllResources99999()
     {
-        bool allSuccess = true;
-        foreach (var item in resourceItems)
+        var result = await PlayerState.AddAllResourcesAsync(99999);
+        if (result.Success)
         {
-            int added = 0;
-            switch (item.Type)
-            {
-                case ResourceType.Wood: added = PlayerState.AddWood(99999); break;
-                case ResourceType.Iron: added = PlayerState.AddIron(99999); break;
-                case ResourceType.Stone: added = PlayerState.AddStone(99999); break;
-                case ResourceType.Food: added = PlayerState.AddFood(99999); break;
-            }
-            if (added < 99999) allSuccess = false;
+            if (string.IsNullOrEmpty(result.Message))
+                await JS.InvokeVoidAsync("alert", "所有资源增加99999成功！");
+            else
+                await JS.InvokeVoidAsync("alert", result.Message);
         }
-        if (!allSuccess)
+        else
         {
-            await JS.InvokeVoidAsync("alert", "部分资源已达上限，已停止增加！");
+            await JS.InvokeVoidAsync("alert", "操作失败：" + result.Message);
         }
     }
 
-    // 货币修改
     private int customCoinAmount = 99999;
     private int customJadeAmount = 9999;
 
-    private void AddCoin99999() => PlayerState.AddCoin(99999);
-    private void SetCoin() => PlayerState.SetCoin(customCoinAmount);
-    private void AddJade9999() => PlayerState.AddJade(9999);
-    private void SetJade() => PlayerState.SetJade(customJadeAmount);
-
-    [Inject] private NavigationManager Navigation { get; set; }
-
-    //导入武将
-    private void NavigateToImport()
+    private async Task SetCoin()
     {
-        Navigation.NavigateTo("/excel-import");
+        var result = await PlayerState.SetCoinAsync(customCoinAmount);
+        if (result.Success)
+            await JS.InvokeVoidAsync("alert", "铜币已设置");
+        else
+            await JS.InvokeVoidAsync("alert", "操作失败：" + result.Message);
+    }
+
+    private async Task AddCoin99999()
+    {
+        var result = await PlayerState.AddCoinAsync(99999);
+        if (result.Success)
+            await JS.InvokeVoidAsync("alert", "铜币增加99999成功");
+        else
+            await JS.InvokeVoidAsync("alert", "操作失败：" + result.Message);
+    }
+
+    private async Task SetJade()
+    {
+        var result = await PlayerState.SetJadeAsync(customJadeAmount);
+        if (result.Success)
+            await JS.InvokeVoidAsync("alert", "玉符已设置");
+        else
+            await JS.InvokeVoidAsync("alert", "操作失败：" + result.Message);
+    }
+
+    private async Task AddJade9999()
+    {
+        var result = await PlayerState.AddJadeAsync(9999);
+        if (result.Success)
+            await JS.InvokeVoidAsync("alert", "玉符增加9999成功");
+        else
+            await JS.InvokeVoidAsync("alert", "操作失败：" + result.Message);
+    }
+
+    protected override void OnInitialized()
+    {
+        PlayerState.OnChange += StateHasChanged;
+        BuildingService.OnBuildingsChanged += StateHasChanged;
+    }
+
+    public void Dispose()
+    {
+        PlayerState.OnChange -= StateHasChanged;
+        BuildingService.OnBuildingsChanged -= StateHasChanged;
+    }
+
+
+    @inject NavigationManager Navigation
+
+    private void NavigateToAdmin()
+    {
+        Navigation.NavigateTo("/admin");
     }
 }

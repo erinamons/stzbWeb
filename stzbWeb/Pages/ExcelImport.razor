@@ -9,6 +9,9 @@
 @using Microsoft.JSInterop
 @inject IJSRuntime JS
 @inject HttpClient Http
+@inject IServiceProvider ServiceProvider
+@inject NavigationManager Navigation
+
 
 <h3>从 Excel 导入武将数据</h3>
 <p>上传一个 .xlsx 文件，然后映射各列对应的武将字段，预览并验证后即可保存到服务器。</p>
@@ -49,55 +52,23 @@
 {
     <div class="preview-panel">
         <h4>数据预览（前 @previewRows.Count 行）</h4>
-        <table class="preview-table">
-            <thead>
-                <tr>
-                    @foreach (var mapping in fieldMappings.Where(m => !string.IsNullOrEmpty(m.SelectedColumn)))
-                    {
-                        <th>@mapping.FieldName</th>
-                    }
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var row in previewRows)
-                {
-                    <tr>
-                        @foreach (var cell in row)
-                        {
-                            <td>@cell</td>
-                        }
-                    </tr>
-                }
-            </tbody>
-        </table>
+        <table class="preview-table">...</table>
 
         @if (validationErrors.Any())
         {
-            <div class="error-summary">
-                <h5>验证错误：</h5>
-                <ul>
-                    @foreach (var err in validationErrors)
-                    {
-                        <li>@err</li>
-                    }
-                </ul>
-            </div>
+            <div class="error-summary">...</div>
         }
 
-        <button class="btn btn-success" @onclick="ImportData" disabled="@(validationErrors.Any() || !CanImport)">确认导入</button>
-
-        @if (importCompleted)
-        {
-            <div style="margin-top: 10px;">
-                <button class="btn btn-primary" @onclick="SaveToServer">保存到服务器</button>
-            </div>
-        }
+        <!-- 按钮组：导入和导出分开 -->
+        <div style="margin-top: 10px; display: flex; gap: 10px;">
+            <button class="btn btn-success" @onclick="ImportData" disabled="@(validationErrors.Any() || !CanImport)">确认导入</button>
+            <button class="btn btn-secondary" @onclick="DownloadJson" disabled="@(generatedGenerals == null)">导出 JSON</button>
+        </div>
     </div>
 }
 
 @code {
     private bool isLoading = false;
-    private bool importCompleted = false;
     private List<General>? generatedGenerals;
     private ISheet? sheet;
     private List<string>? excelColumns;
@@ -421,12 +392,13 @@
         }
 
         generatedGenerals = generals;
-        importCompleted = true;
 
         // 可选：自动下载 JSON（保留原有功能）
         var json = JsonSerializer.Serialize(generals, new JsonSerializerOptions { WriteIndented = true });
-        await JS.InvokeVoidAsync("saveAsFile", "generals.json", json);
+        //await JS.InvokeVoidAsync("saveAsFile", "generals.json", json);
 
+         // 直接调用保存到服务器
+        await SaveToServer();
         // 清除界面，准备下一次导入（如果需要）
         // previewRows = null;
         // excelColumns = null;
@@ -439,14 +411,18 @@
     {
         try
         {
-            using var httpClient = new HttpClient();
             var json = JsonSerializer.Serialize(generatedGenerals, new JsonSerializerOptions { WriteIndented = true });
             var content = new StringContent(json, Encoding.UTF8, "application/json");
-            var response = await httpClient.PostAsync("https://localhost:7115/api/FileUpload/save-generals", content);
-
+            var response = await Http.PostAsync("https://localhost:7115/api/FileUpload/save-generals", content);
+            Console.WriteLine($"Http BaseAddress: {Http.BaseAddress}");
             if (response.IsSuccessStatusCode)
             {
-                await JS.InvokeVoidAsync("alert", "数据已成功保存到服务器！请刷新页面查看效果。");
+                // 使用 GeneralService 清除武将缓存
+                var generalService = ServiceProvider.GetRequiredService<GeneralService>();
+                generalService.InvalidateCache();
+
+                // 跳转到武将列表，并强制刷新
+                Navigation.NavigateTo("/warlord", forceLoad: true);
             }
             else
             {
@@ -478,4 +454,11 @@
             IsRequired = isRequired;
         }
     }
+
+    private async Task DownloadJson()
+{
+    if (generatedGenerals == null) return;
+    var json = JsonSerializer.Serialize(generatedGenerals, new JsonSerializerOptions { WriteIndented = true });
+    await JS.InvokeVoidAsync("saveAsFile", "generals.json", json);
+}
 }
