@@ -2,24 +2,9 @@
 using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
+using stzbWeb.Models;
 
 namespace stzbWeb.Services;
-
-public class ResourceUpdateResult
-{
-    public bool Success { get; set; }
-    public string Message { get; set; }
-    public Dictionary<string, ResourceDetail> Details { get; set; } = new();
-}
-
-public class ResourceDetail
-{
-    public int OldValue { get; set; }
-    public int NewValue { get; set; }
-    public int Requested { get; set; }
-    public int Added { get; set; }
-    public int Overflow { get; set; }
-}
 
 public class GameDataService
 {
@@ -32,9 +17,7 @@ public class GameDataService
 
     public async Task<JsonDocument> GetGameDataAsync()
     {
-        // 添加时间戳参数，确保每次请求都是新的
-        var url = $"api/GameData?t={DateTime.Now.Ticks}";
-        var response = await _http.GetAsync(url);
+        var response = await _http.GetAsync("api/GameData");
         response.EnsureSuccessStatusCode();
         var json = await response.Content.ReadAsStringAsync();
         return JsonDocument.Parse(json);
@@ -74,4 +57,30 @@ public class GameDataService
         var response = await _http.PostAsync("api/GameData/buildings/max", null);
         return response.IsSuccessStatusCode;
     }
+
+    // 新增：获取战法列表
+    public async Task<List<Skill>> GetSkillsAsync()
+    {
+        var response = await _http.GetAsync("api/GameData/skills");
+        response.EnsureSuccessStatusCode();
+        var json = await response.Content.ReadAsStringAsync();
+        return JsonSerializer.Deserialize<List<Skill>>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new();
+    }
+}
+
+// 辅助类
+public class ResourceUpdateResult
+{
+    public bool Success { get; set; }
+    public string Message { get; set; }
+    public Dictionary<string, ResourceDetail> Details { get; set; } = new();
+}
+
+public class ResourceDetail
+{
+    public int OldValue { get; set; }
+    public int NewValue { get; set; }
+    public int Requested { get; set; }
+    public int Added { get; set; }
+    public int Overflow { get; set; }
 }

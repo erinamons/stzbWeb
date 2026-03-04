@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using System.Text.Json;
+using stzbWeb.Server.Models;
 
 namespace stzbWeb.Server.Controllers;
 
@@ -28,7 +29,7 @@ public class GameDataController : ControllerBase
         EnsureDirectoryExists();
         if (!System.IO.File.Exists(_dataFilePath))
         {
-            // 创建默认数据
+            // 默认数据
             var defaultData = new
             {
                 Resources = new
@@ -71,12 +72,9 @@ public class GameDataController : ControllerBase
         await System.IO.File.WriteAllTextAsync(_dataFilePath, json);
     }
 
-    // 计算资源上限（基础5000 + 仓库额外）
     private int CalculateResourceCapacity(List<Dictionary<string, object>> buildings)
     {
         const int baseCapacity = 5000;
-
-        // 查找仓库建筑，兼容 JsonElement 和 string
         var warehouse = buildings.FirstOrDefault(b =>
         {
             if (b.TryGetValue("Id", out var idObj))
@@ -88,14 +86,8 @@ public class GameDataController : ControllerBase
             }
             return false;
         });
+        if (warehouse == null) return baseCapacity;
 
-        if (warehouse == null)
-        {
-            Console.WriteLine("[容量计算] 未找到仓库，返回基础容量 5000");
-            return baseCapacity;
-        }
-
-        // 获取仓库等级，兼容 JsonElement 和 int
         int warehouseLevel = 0;
         if (warehouse.TryGetValue("Level", out var levelObj))
         {
@@ -104,15 +96,8 @@ public class GameDataController : ControllerBase
             else if (levelObj is int levelInt)
                 warehouseLevel = levelInt;
         }
-        Console.WriteLine($"[容量计算] 仓库等级: {warehouseLevel}");
+        if (warehouseLevel == 0) return baseCapacity;
 
-        if (warehouseLevel == 0)
-        {
-            Console.WriteLine("[容量计算] 仓库等级为0，返回基础容量 5000");
-            return baseCapacity;
-        }
-
-        // 计算额外容量
         int extra = 0;
         for (int i = 1; i <= warehouseLevel; i++)
         {
@@ -122,10 +107,7 @@ public class GameDataController : ControllerBase
             else extra += 80000;
         }
         int total = baseCapacity + extra;
-        if (total > 1_000_000) total = 1_000_000; // 硬上限100万（但仓库满级只有80万+5000=805000）
-
-        Console.WriteLine($"[容量计算] 额外: {extra}, 总容量: {total}");
-        return total;
+        return total > 1_000_000 ? 1_000_000 : total;
     }
 
     [HttpGet]
@@ -134,7 +116,6 @@ public class GameDataController : ControllerBase
         try
         {
             var doc = await ReadDataAsync();
-            // 强制浏览器不缓存
             Response.Headers.Append("Cache-Control", "no-cache, no-store, must-revalidate");
             Response.Headers.Append("Pragma", "no-cache");
             Response.Headers.Append("Expires", "0");
@@ -169,14 +150,13 @@ public class GameDataController : ControllerBase
                 if (!resources.ContainsKey(kv.Key)) continue;
 
                 int oldValue = resources[kv.Key];
-                int target = kv.Value; // 用户希望达到的目标值
-                int increment = target - oldValue; // 用户希望增加的量
-
-                Console.WriteLine($"[资源更新] 资源: {kv.Key}, 旧值: {oldValue}, 目标: {target}, 增量: {increment}");
-
+                int target = kv.Value; // 前端希望达到的目标值
+                int increment = target - oldValue; // 实际希望增加的量
                 int newValue;
                 int added;
                 int overflow = 0;
+
+                Console.WriteLine($"[资源更新] 资源: {kv.Key}, 旧值: {oldValue}, 目标: {target}, 增量: {increment}");
 
                 if (kv.Key == "Wood" || kv.Key == "Iron" || kv.Key == "Stone" || kv.Key == "Food")
                 {
@@ -197,7 +177,8 @@ public class GameDataController : ControllerBase
                 }
                 else
                 {
-                    newValue = target; // 货币直接设为目标值
+                    // 货币直接设为目标值（无上限）
+                    newValue = target;
                     added = increment;
                 }
 
@@ -207,7 +188,7 @@ public class GameDataController : ControllerBase
                 {
                     OldValue = oldValue,
                     NewValue = newValue,
-                    Requested = target, // 返回目标值
+                    Requested = target,
                     Added = added,
                     Overflow = overflow
                 };
@@ -279,14 +260,12 @@ public class GameDataController : ControllerBase
                 int newCapacity = CalculateResourceCapacity(buildings);
                 resources["ResourceCapacity"] = newCapacity;
 
-                // 截断超出新上限的资源
                 if (resources["Wood"] > newCapacity) resources["Wood"] = newCapacity;
                 if (resources["Iron"] > newCapacity) resources["Iron"] = newCapacity;
                 if (resources["Stone"] > newCapacity) resources["Stone"] = newCapacity;
                 if (resources["Food"] > newCapacity) resources["Food"] = newCapacity;
 
                 data["Resources"] = resources;
-                Console.WriteLine($"[仓库升级] 新容量: {newCapacity}");
             }
 
             await WriteDataAsync(data);
@@ -340,8 +319,33 @@ public class GameDataController : ControllerBase
             return StatusCode(500, new { error = ex.Message });
         }
     }
+
+    // 新增：获取战法列表
+    [HttpGet("skills")]
+    public async Task<IActionResult> GetSkills()
+    {
+        try
+        {
+            var filePath = Path.Combine(_env.WebRootPath, "data", "skills.json");
+            if (!System.IO.File.Exists(filePath))
+            {
+                // 文件不存在，返回空列表
+                return Ok(new List<Skill>());
+            }
+
+            var json = await System.IO.File.ReadAllTextAsync(filePath);
+            var skills = JsonSerializer.Deserialize<List<Skill>>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+            return Ok(skills ?? new List<Skill>());
+        }
+        catch (Exception ex)
+        {
+            // 将详细异常返回给客户端（开发环境临时用，生产环境建议隐藏）
+            return StatusCode(500, new { error = ex.Message, stackTrace = ex.StackTrace });
+        }
+    }
 }
 
+// 辅助类
 public class BuildingUpgradeRequest
 {
     public string Id { get; set; }

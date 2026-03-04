@@ -2,6 +2,7 @@
 @using stzbWeb.Models
 @using stzbWeb.Services
 @inject PlayerSkillService PlayerSkillService
+@inject IJSRuntime JS
 
 <h3>库藏</h3>
 
@@ -15,28 +16,38 @@
 <div class="tab-content">
     @if (activeTab == "战法")
     {
-        <div class="skill-grid">
-            @foreach (var skill in PlayerSkillService.GetOwnedSkills())
-            {
-                <div class="skill-card" @onclick="() => ShowSkillDetail(skill)">
-                    <div class="skill-header">
-                        <span class="skill-name">@skill.Name</span>
-                        <span class="skill-quality level-@skill.Quality">@skill.Quality</span>
-                    </div>
-                    <div class="skill-level-row">Lv.@skill.Level / @skill.MaxLevel</div>
-                    <div class="skill-desc">@skill.Description</div>
-                    <div class="skill-tags">
-                        @foreach (var tag in skill.Tags)
+        @if (skills == null)
+        {
+            <p>加载中...</p>
+        }
+        else
+        {
+            <div class="skill-grid">
+                @foreach (var skill in skills)
+                {
+                    <div class="skill-card" @onclick="() => ShowSkillDetail(skill)">
+                        <div class="skill-header">
+                            <span class="skill-name">@skill.Name</span>
+                            <span class="skill-quality level-@skill.Quality">@skill.Quality</span>
+                        </div>
+                        <div class="skill-level-row">Lv.@skill.Level / @skill.MaxLevel</div>
+                        <div class="skill-desc">@skill.Description</div>
+                        @if (skill.Tags != null && skill.Tags.Any())
                         {
-                            <span class="tag">@tag</span>
+                            <div class="skill-tags">
+                                @foreach (var tag in skill.Tags)
+                                {
+                                    <span class="tag">@tag</span>
+                                }
+                            </div>
                         }
+                        <div class="skill-limit">
+                            学习次数: @skill.CurrentLearnCount / @skill.MaxLearnCount
+                        </div>
                     </div>
-                    <div class="skill-limit">
-                        学习次数: @skill.CurrentLearnCount / @skill.MaxLearnCount
-                    </div>
-                </div>
-            }
-        </div>
+                }
+            </div>
+        }
     }
     else if (activeTab == "道具")
     {
@@ -62,7 +73,10 @@
                 <button class="close-btn" @onclick="CloseModal">✖</button>
             </div>
             <div class="modal-body">
-                <h4>@selectedSkill.Name <span class="skill-quality level-@selectedSkill.Quality">@selectedSkill.Quality</span></h4>
+                <h4>
+                    @selectedSkill.Name
+                    <span class="skill-quality level-@selectedSkill.Quality">@selectedSkill.Quality</span>
+                </h4>
                 <p>@selectedSkill.Description</p>
                 <div class="detail-row">
                     <span class="label">等级：</span>
@@ -70,7 +84,7 @@
                 </div>
                 <div class="detail-row">
                     <span class="label">兵种类型：</span>
-                    <span>@selectedSkill.TroopType</span>
+                    <span>@(selectedSkill.TroopType != null ? string.Join(", ", selectedSkill.TroopType) : "无")</span>
                 </div>
                 <div class="detail-row">
                     <span class="label">战法类型：</span>
@@ -86,26 +100,52 @@
                 </div>
                 <div class="detail-row">
                     <span class="label">目标类型：</span>
-                    <span>@selectedSkill.TargetType</span>
+                    <span>
+                        @selectedSkill.TargetType
+                        @if (selectedSkill.TargetType == "敌方群体" || selectedSkill.TargetType == "我军群体")
+                        {
+                            <span>(@(selectedSkill.TargetCount ?? 1)个目标)</span>
+                        }
+                    </span>
                 </div>
-                <div class="detail-row">
-                    <span class="label">学习次数：</span>
-                    <span>@selectedSkill.CurrentLearnCount / @selectedSkill.MaxLearnCount</span>
+                @if (selectedSkill.Tags != null && selectedSkill.Tags.Any())
+                {
+                    <div class="skill-tags">
+                        @foreach (var tag in selectedSkill.Tags)
+                        {
+                            <span class="tag">@tag</span>
+                        }
+                    </div>
+                }
+                <div class="skill-limit">
+                    学习次数: @selectedSkill.CurrentLearnCount / @selectedSkill.MaxLearnCount
                 </div>
-                <div class="skill-tags">
-                    @foreach (var tag in selectedSkill.Tags)
-                    {
-                        <span class="tag">@tag</span>
-                    }
-                </div> <!-- 闭合 skill-tags -->
-            </div> <!-- 闭合 modal-body -->
-        </div> <!-- 闭合 modal-content -->
-    </div> <!-- 闭合 modal-overlay -->
+            </div>
+        </div>
+    </div>
 }
 
 @code {
     private string activeTab = "战法";
     private Skill? selectedSkill = null;
+    private List<Skill>? skills;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadSkillsAsync();
+    }
+
+    private async Task LoadSkillsAsync()
+    {
+        try
+        {
+            skills = await PlayerSkillService.GetOwnedSkillsAsync();
+        }
+        catch (Exception ex)
+        {
+            await JS.InvokeVoidAsync("alert", $"加载战法失败：{ex.Message}");
+        }
+    }
 
     private void ShowSkillDetail(Skill skill)
     {

@@ -16,11 +16,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="8.0.24" />
-    <PackageReference Include="Swashbuckle.AspNetCore" Version="10.1.4" />
-  </ItemGroup>
-
-  <ItemGroup>
     <Folder Include="App_Data\" />
   </ItemGroup>
 
@@ -31,6 +26,10 @@
     <None Include="wwwroot\images\resources\jade.png" />
     <None Include="wwwroot\images\resources\stone.png" />
     <None Include="wwwroot\images\resources\wood.png" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="6.5.0" />
   </ItemGroup>
 
 </Project>

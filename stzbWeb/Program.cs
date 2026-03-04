@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 using stzbWeb;
 using stzbWeb.Services;
+using stzbWeb.Models;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Configuration;
 using System;
@@ -9,6 +10,10 @@ using System;
 var builder = WebAssemblyHostBuilder.CreateDefault(args);
 builder.RootComponents.Add<App>("#app");
 builder.RootComponents.Add<HeadOutlet>("head::after");
+
+// 设置图片基地址
+var config = builder.Configuration;
+General.BaseImageUrl = config["ResourceBaseUrl"] ?? config["ApiBaseUrl"] ?? builder.HostEnvironment.BaseAddress;
 
 builder.Services.AddScoped(sp =>
 {

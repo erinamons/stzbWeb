@@ -72,6 +72,7 @@ else
         {
             <div>
                 <button class="btn-admin" @onclick="LoadSkills">刷新战法</button>
+                <button class="btn-admin" @onclick="AddNewSkill">新增战法</button>
                 <table class="admin-table">
                     <thead>
                         <tr>
@@ -80,6 +81,7 @@ else
                             <th>品质</th>
                             <th>类型</th>
                             <th>发动率</th>
+                            <th>等级</th>
                             <th>操作</th>
                         </tr>
                     </thead>
@@ -91,7 +93,8 @@ else
                                 <td>@s.Name</td>
                                 <td>@s.Quality</td>
                                 <td>@s.SkillType</td>
-                                <td>@s.TriggerRate</td>
+                                <td>@s.TriggerRate%</td>
+                                <td>@s.Level / @s.MaxLevel</td>
                                 <td>
                                     <button class="btn-small" @onclick="() => EditSkill(s)">编辑</button>
                                     <button class="btn-small" @onclick="() => DeleteSkill(s.Id)">删除</button>
@@ -120,193 +123,207 @@ else
     </div>
 }
 
-<!-- 武将编辑模态框：两列布局 + 分组 + 下拉选择 + 标签多选 + 图片上传（保存时自动上传） -->
+<!-- 武将编辑模态框（单列垂直布局） -->
 @if (showGeneralEditor && editingGeneral != null)
 {
     <div class="modal-overlay" @onclick="CloseGeneralEditor">
-        <div class="modal-content modal-wide" @onclick:stopPropagation="true">
+        <div class="modal-content" @onclick:stopPropagation="true" style="max-width: 600px;">
             <div class="modal-header">
                 <span>@(editingGeneral.Id == 0 ? "新增武将" : $"编辑武将 - {editingGeneral.Name}")</span>
                 <button class="close-btn" @onclick="CloseGeneralEditor">✖</button>
             </div>
-            <div class="modal-body">
-                <div class="form-grid">
-                    <!-- 左侧列：基本信息 -->
-                    <div class="form-column">
-                        <h5 class="form-group-title">基本信息</h5>
-                        <div class="form-row">
-                            <label>ID：</label>
-                            @if (editingGeneral.Id == 0)
-                            {
-                                <span style="color:#8a9aa8; line-height:32px;">自动生成</span>
-                            }
-                            else
-                            {
-                                <input type="number" @bind="editingGeneral.Id" disabled />
-                            }
-                        </div>
-                        <div class="form-row">
-                            <label>姓名：</label>
-                            <input @bind="editingGeneral.Name" />
-                        </div>
-                        <div class="form-row">
-                            <label>势力：</label>
-                            <select @bind="editingGeneral.Force">
-                                <option value="">请选择</option>
-                                <option value="魏">魏</option>
-                                <option value="蜀">蜀</option>
-                                <option value="吴">吴</option>
-                                <option value="群">群</option>
-                                <option value="晋">晋</option>
-                            </select>
-                        </div>
-                        <div class="form-row">
-                            <label>星级：</label>
-                            <input type="number" @bind="editingGeneral.Star" />
-                        </div>
-                        <div class="form-row">
-                            <label>等级：</label>
-                            <input type="number" @bind="editingGeneral.Level" />
-                        </div>
-                        <div class="form-row">
-                            <label>经验：</label>
-                            <input type="number" @bind="editingGeneral.Exp" />
-                        </div>
-                        <div class="form-row">
-                            <label>最大经验：</label>
-                            <input type="number" @bind="editingGeneral.MaxExp" />
-                        </div>
-                        <div class="form-row">
-                            <label>兵力：</label>
-                            <input type="number" @bind="editingGeneral.Troop" />
-                        </div>
-                        <div class="form-row">
-                            <label>最大兵力：</label>
-                            <input type="number" @bind="editingGeneral.MaxTroop" />
-                        </div>
-                        <div class="form-row">
-                            <label>体力：</label>
-                            <input type="number" @bind="editingGeneral.Stamina" />
-                        </div>
-                        <div class="form-row">
-                            <label>最大体力：</label>
-                            <input type="number" @bind="editingGeneral.MaxStamina" />
-                        </div>
-                        <div class="form-row">
-                            <label>兵种：</label>
-                            <select @bind="editingGeneral.ArmyType">
-                                <option value="">请选择</option>
-                                <option value="骑兵">骑兵</option>
-                                <option value="弓兵">弓兵</option>
-                                <option value="步兵">步兵</option>
-                            </select>
-                        </div>
-                        <div class="form-row">
-                            <label>部队位置：</label>
-                            <select @bind="editingGeneral.ArmyPosition">
-                                <option value="">未分配</option>
-                                <option value="部队一">部队一</option>
-                                <option value="部队二">部队二</option>
-                                <option value="部队三">部队三</option>
-                                <option value="部队四">部队四</option>
-                                <option value="部队五">部队五</option>
-                            </select>
-                        </div>
-                        <div class="form-row">
-                            <label>是否在部队：</label>
-                            <input type="checkbox" @bind="editingGeneral.IsInArmy" />
-                        </div>
-                    </div>
-
-                    <!-- 右侧列：属性、战法、标签等 -->
-                    <div class="form-column">
-                        <h5 class="form-group-title">属性</h5>
-                        <div class="form-row">
-                            <label>攻击距离：</label>
-                            <input type="number" @bind="editingGeneral.AttackDistance" />
-                        </div>
-                        <div class="form-row">
-                            <label>攻击：</label>
-                            <input type="number" @bind="editingGeneral.Attack" />
-                        </div>
-                        <div class="form-row">
-                            <label>攻击成长：</label>
-                            <input type="number" step="0.01" @bind="editingGeneral.AttackGrowth" />
-                        </div>
-                        <div class="form-row">
-                            <label>防御：</label>
-                            <input type="number" @bind="editingGeneral.Defense" />
-                        </div>
-                        <div class="form-row">
-                            <label>防御成长：</label>
-                            <input type="number" step="0.01" @bind="editingGeneral.DefenseGrowth" />
-                        </div>
-                        <div class="form-row">
-                            <label>谋略：</label>
-                            <input type="number" @bind="editingGeneral.Strategy" />
-                        </div>
-                        <div class="form-row">
-                            <label>谋略成长：</label>
-                            <input type="number" step="0.01" @bind="editingGeneral.StrategyGrowth" />
-                        </div>
-                        <div class="form-row">
-                            <label>攻城：</label>
-                            <input type="number" @bind="editingGeneral.Siege" />
-                        </div>
-                        <div class="form-row">
-                            <label>攻城成长：</label>
-                            <input type="number" step="0.01" @bind="editingGeneral.SiegeGrowth" />
-                        </div>
-                        <div class="form-row">
-                            <label>速度：</label>
-                            <input type="number" @bind="editingGeneral.Speed" />
-                        </div>
-                        <div class="form-row">
-                            <label>速度成长：</label>
-                            <input type="number" step="0.01" @bind="editingGeneral.SpeedGrowth" />
-                        </div>
-
-                        <h5 class="form-group-title" style="margin-top: 12px;">战法信息</h5>
-                        <div class="form-row">
-                            <label>自带战法：</label>
-                            <input @bind="editingGeneral.Skill" />
-                        </div>
-                        <div class="form-row">
-                            <label>战法描述：</label>
-                            <input @bind="editingGeneral.SkillDescription" />
-                        </div>
-                        <div class="form-row">
-                            <label>技能ID：</label>
-                            <input type="number" @bind="editingGeneral.SkillId" />
-                        </div>
-
-                        <!-- 标签部分 -->
-                        <h5 class="form-group-title">标签</h5>
-                        <div class="form-row" style="flex-wrap: wrap;">
-                            <label style="width:100%; margin-bottom:4px;">选择标签：</label>
-                            <div style="display: flex; flex-wrap: wrap; gap: 8px;">
-                                @foreach (var tag in availableTags)
-                                {
-                                    <label class="tag-checkbox @GetTagClass(tag)">
-                                        <input type="checkbox"
-                                               value="@tag"
-                                               checked="@(editingGeneral.Tags?.Contains(tag) ?? false)"
-                                               @onchange="@(e => ToggleTag(tag, e.Value))" />
-                                        <span>@tag</span>
-                                    </label>
-                                }
-                            </div>
-                        </div>
-                        <div class="form-row" style="margin-top: 8px;">
-                            <label>新增标签：</label>
-                            <input @bind="newTag" placeholder="输入新标签" />
-                            <button class="btn-small" @onclick="AddNewTag">添加</button>
-                        </div>
-                    </div>
+            <div class="modal-body" style="max-height: 70vh; overflow-y: auto;">
+                <!-- 基本信息 -->
+                <h5 class="form-group-title">基本信息</h5>
+                <div class="form-row">
+                    <label>ID：</label>
+                    @if (editingGeneral.Id == 0)
+                    {
+                        <span style="color:#8a9aa8; line-height:32px;">自动生成</span>
+                    }
+                    else
+                    {
+                        <input type="number" @bind="editingGeneral.Id" disabled />
+                    }
+                </div>
+                <div class="form-row">
+                    <label>姓名：</label>
+                    <input @bind="editingGeneral.Name" />
+                </div>
+                <div class="form-row">
+                    <label>势力：</label>
+                    <select @bind="editingGeneral.Force">
+                        <option value="">请选择</option>
+                        <option value="魏">魏</option>
+                        <option value="蜀">蜀</option>
+                        <option value="吴">吴</option>
+                        <option value="群">群</option>
+                        <option value="晋">晋</option>
+                    </select>
+                </div>
+                <div class="form-row">
+                    <label>星级：</label>
+                    <input type="number" @bind="editingGeneral.Star" />
+                </div>
+                <div class="form-row">
+                    <label>等级：</label>
+                    <input type="number" @bind="editingGeneral.Level" />
+                </div>
+                <div class="form-row">
+                    <label>经验：</label>
+                    <input type="number" @bind="editingGeneral.Exp" />
+                </div>
+                <div class="form-row">
+                    <label>最大经验：</label>
+                    <input type="number" @bind="editingGeneral.MaxExp" />
+                </div>
+                <div class="form-row">
+                    <label>兵力：</label>
+                    <input type="number" @bind="editingGeneral.Troop" />
+                </div>
+                <div class="form-row">
+                    <label>最大兵力：</label>
+                    <input type="number" @bind="editingGeneral.MaxTroop" />
+                </div>
+                <div class="form-row">
+                    <label>体力：</label>
+                    <input type="number" @bind="editingGeneral.Stamina" />
+                </div>
+                <div class="form-row">
+                    <label>最大体力：</label>
+                    <input type="number" @bind="editingGeneral.MaxStamina" />
+                </div>
+                <div class="form-row">
+                    <label>兵种：</label>
+                    <select @bind="editingGeneral.ArmyType">
+                        <option value="">请选择</option>
+                        <option value="骑兵">骑兵</option>
+                        <option value="弓兵">弓兵</option>
+                        <option value="步兵">步兵</option>
+                    </select>
+                </div>
+                <div class="form-row">
+                    <label>部队位置：</label>
+                    <select @bind="editingGeneral.ArmyPosition">
+                        <option value="">未分配</option>
+                        <option value="部队一">部队一</option>
+                        <option value="部队二">部队二</option>
+                        <option value="部队三">部队三</option>
+                        <option value="部队四">部队四</option>
+                        <option value="部队五">部队五</option>
+                    </select>
+                </div>
+                <div class="form-row">
+                    <label>是否在部队：</label>
+                    <input type="checkbox" @bind="editingGeneral.IsInArmy" />
                 </div>
 
-                <!-- 图片上传区域（保存时自动上传） -->
-                <div class="form-row" style="margin-top: 12px;">
+                <!-- 属性 -->
+                <h5 class="form-group-title">属性</h5>
+                <div class="form-row">
+                    <label>攻击距离：</label>
+                    <input type="number" @bind="editingGeneral.AttackDistance" />
+                </div>
+                <div class="form-row">
+                    <label>攻击：</label>
+                    <input type="number" @bind="editingGeneral.Attack" />
+                </div>
+                <div class="form-row">
+                    <label>攻击成长：</label>
+                    <input type="number" step="0.01" @bind="editingGeneral.AttackGrowth" />
+                </div>
+                <div class="form-row">
+                    <label>防御：</label>
+                    <input type="number" @bind="editingGeneral.Defense" />
+                </div>
+                <div class="form-row">
+                    <label>防御成长：</label>
+                    <input type="number" step="0.01" @bind="editingGeneral.DefenseGrowth" />
+                </div>
+                <div class="form-row">
+                    <label>谋略：</label>
+                    <input type="number" @bind="editingGeneral.Strategy" />
+                </div>
+                <div class="form-row">
+                    <label>谋略成长：</label>
+                    <input type="number" step="0.01" @bind="editingGeneral.StrategyGrowth" />
+                </div>
+                <div class="form-row">
+                    <label>攻城：</label>
+                    <input type="number" @bind="editingGeneral.Siege" />
+                </div>
+                <div class="form-row">
+                    <label>攻城成长：</label>
+                    <input type="number" step="0.01" @bind="editingGeneral.SiegeGrowth" />
+                </div>
+                <div class="form-row">
+                    <label>速度：</label>
+                    <input type="number" @bind="editingGeneral.Speed" />
+                </div>
+                <div class="form-row">
+                    <label>速度成长：</label>
+                    <input type="number" step="0.01" @bind="editingGeneral.SpeedGrowth" />
+                </div>
+
+                <!-- 战法信息 -->
+                <h5 class="form-group-title">战法信息</h5>
+                <div class="form-row">
+                    <label>自带战法：</label>
+                    <select @bind="editingGeneral.SkillId">
+                        <option value="">无</option>
+                        @foreach (var s in allSkills)
+                        {
+                            <option value="@s.Id">@s.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="form-row">
+                    <label>战法槽1：</label>
+                    <select @bind="editingGeneral.EquippedSkillId1">
+                        <option value="">无</option>
+                        @foreach (var s in allSkills)
+                        {
+                            <option value="@s.Id">@s.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="form-row">
+                    <label>战法槽2：</label>
+                    <select @bind="editingGeneral.EquippedSkillId2">
+                        <option value="">无</option>
+                        @foreach (var s in allSkills)
+                        {
+                            <option value="@s.Id">@s.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="form-row">
+                    <label>自带战法名称：</label>
+                    <input @bind="editingGeneral.Skill" placeholder="战法名称" />
+                </div>
+                <div class="form-row">
+                    <label>战法描述：</label>
+                    <input @bind="editingGeneral.SkillDescription" />
+                </div>
+
+                <!-- 标签部分（复选框多选） -->
+                <h5 class="form-group-title">标签（可多选）</h5>
+                <div class="checkbox-group">
+                    @foreach (var tag in generalTags)
+                    {
+                        <label class="checkbox-label">
+                            <input type="checkbox"
+                                   value="@tag"
+                                   checked="@(editingGeneral.Tags?.Contains(tag) ?? false)"
+                                   @onchange="@(e => ToggleGeneralTag(tag, e.Value))" />
+                            @tag
+                        </label>
+                    }
+                </div>
+
+                <!-- 图片上传 -->
+                <h5 class="form-group-title">图片</h5>
+                <div class="form-row">
                     <label>当前图片：</label>
                     @if (!string.IsNullOrEmpty(editingGeneral.ImageUrl))
                     {
@@ -339,19 +356,26 @@ else
     </div>
 }
 
-<!-- 战法编辑模态框（可自行扩展） -->
+<!-- 战法编辑模态框（单列垂直布局） -->
 @if (showSkillEditor && editingSkill != null)
 {
     <div class="modal-overlay" @onclick="CloseSkillEditor">
-        <div class="modal-content" @onclick:stopPropagation="true">
+        <div class="modal-content" @onclick:stopPropagation="true" style="max-width: 600px;">
             <div class="modal-header">
-                <span>编辑战法 - @editingSkill.Name</span>
+                <span>@(editingSkill.Id == 0 ? "新增战法" : $"编辑战法 - {editingSkill.Name}")</span>
                 <button class="close-btn" @onclick="CloseSkillEditor">✖</button>
             </div>
-            <div class="modal-body">
+            <div class="modal-body" style="max-height: 70vh; overflow-y: auto;">
                 <div class="form-row">
                     <label>ID：</label>
-                    <input type="number" @bind="editingSkill.Id" disabled />
+                    @if (editingSkill.Id == 0)
+                    {
+                        <span style="color:#8a9aa8;">自动生成</span>
+                    }
+                    else
+                    {
+                        <input type="number" @bind="editingSkill.Id" disabled />
+                    }
                 </div>
                 <div class="form-row">
                     <label>名称：</label>
@@ -363,7 +387,12 @@ else
                 </div>
                 <div class="form-row">
                     <label>品质：</label>
-                    <input @bind="editingSkill.Quality" />
+                    <select @bind="editingSkill.Quality">
+                        <option value="S">S</option>
+                        <option value="A">A</option>
+                        <option value="B">B</option>
+                        <option value="C">C</option>
+                    </select>
                 </div>
                 <div class="form-row">
                     <label>等级：</label>
@@ -372,6 +401,91 @@ else
                 <div class="form-row">
                     <label>最大等级：</label>
                     <input type="number" @bind="editingSkill.MaxLevel" />
+                </div>
+                <div class="form-row">
+                    <label>兵种类型（可多选）：</label>
+                    <div class="checkbox-group">
+                        @foreach (var type in new[] { "骑兵", "步兵", "弓兵" })
+                        {
+                            <label class="checkbox-label">
+                                <input type="checkbox"
+                                       value="@type"
+                                       checked="@(editingSkill.TroopType?.Contains(type) ?? false)"
+                                       @onchange="@(e => ToggleSkillTroopType(type, e.Value))" />
+                                @type
+                            </label>
+                        }
+                    </div>
+                </div>
+                <div class="form-row">
+                    <label>战法类型：</label>
+                    <select @bind="editingSkill.SkillType">
+                        <option value="主动">主动</option>
+                        <option value="被动">被动</option>
+                        <option value="指挥">指挥</option>
+                        <option value="追击">追击</option>
+                        <option value="事件">事件</option>
+                    </select>
+                </div>
+                <div class="form-row">
+                    <label>发动率：</label>
+                    <input type="number" @bind="editingSkill.TriggerRate" />
+                </div>
+                <div class="form-row">
+                    <label>有效距离：</label>
+                    <input type="number" @bind="editingSkill.Range" />
+                </div>
+                <div class="form-row">
+                    <label>目标类型：</label>
+                    <select @bind:get="editingSkill.TargetType" @bind:set="OnTargetTypeSet">
+                        <option value="我军全体">我军全体</option>
+                        <option value="我军群体">我军群体</option>
+                        <option value="我军单体">我军单体</option>
+                        <option value="敌方全体">敌方全体</option>
+                        <option value="敌方群体">敌方群体</option>
+                        <option value="敌方单体">敌方单体</option>
+                        <option value="自己">自己</option>
+                        <option value="攻击目标">攻击目标</option>
+                    </select>
+                </div>
+                @if (showTargetCount)
+                {
+                    <div class="form-row">
+                        <label>有效距离内几个目标：</label>
+                        <input type="number" @bind="editingSkill.TargetCount" />
+                    </div>
+                }
+                <div class="form-row">
+                    <label>最大学习次数：</label>
+                    <input type="number" @bind="editingSkill.MaxLearnCount" />
+                </div>
+                <div class="form-row">
+                    <label>是否为主战法：</label>
+                    <input type="checkbox" @bind="editingSkill.IsInnate" />
+                </div>
+
+                <h5 class="form-group-title">标签（可多选）</h5>
+                <div class="checkbox-group">
+                    @foreach (var tag in skillTags)
+                    {
+                        <label class="checkbox-label">
+                            <input type="checkbox"
+                                   value="@tag"
+                                   checked="@(editingSkill.Tags?.Contains(tag) ?? false)"
+                                   @onchange="@(e => ToggleSkillTag(tag, e.Value))" />
+                            @tag
+                        </label>
+                    }
+                </div>
+                <div class="form-row">
+                    <label>绑定武将（主战法）：</label>
+                    <select @bind="editingSkill.OwnerGeneralId">
+                        <option value="">无</option>
+                        @foreach (var gen in allGenerals)
+                        {
+                            <option value="@gen.Id">@gen.Name (@gen.Force)</option>
+                        }
+                    </select>
                 </div>
             </div>
             <div class="modal-footer">
@@ -392,23 +506,56 @@ else
     private string? gameDataJson;
     private object? gameData;
 
+    // 所有战法列表（用于下拉选择）
+    private List<Skill> allSkills = new();
+
+    // 武将编辑相关
     private bool showGeneralEditor = false;
     private General? editingGeneral;
     private string? uploadProgress;
     private IBrowserFile? selectedImage;
     private string? selectedImageName;
 
+    // 战法编辑相关
     private bool showSkillEditor = false;
     private Skill? editingSkill;
+    private string skillTagString = ""; // 暂时保留，后面改用按钮方式
+    private bool showTargetCount = false;
 
-    // 可用的标签列表
-    private List<string> availableTags = new List<string>
+    // 标签选项
+    private List<string> generalTags = new() { "大营", "中军", "前锋", "攻击", "谋略", "防御", "辅助", "控制", "恢复" };
+    private List<string> skillTags = new() { "攻击", "谋略", "防御", "控制", "辅助", "恢复" };
+
+    private List<General> allGenerals = new();
+
+    private async Task LoadAllGenerals()
     {
-        "大营", "中军", "前锋", "攻击", "谋略", "防御", "辅助", "控制", "恢复"
-    };
-    private string newTag = "";
+        try
+        {
+            allGenerals = await Http.GetFromJsonAsync<List<General>>("api/Admin/generals") ?? new();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"加载武将列表失败: {ex.Message}");
+        }
+    }
+    protected override async Task OnInitializedAsync()
+    {
+        // 初始化时加载战法列表（供武将编辑使用）
+        await LoadAllSkills();
+    }
 
-    protected override async Task OnInitializedAsync() { }
+    private async Task LoadAllSkills()
+    {
+        try
+        {
+            allSkills = await Http.GetFromJsonAsync<List<Skill>>("api/Admin/skills") ?? new();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"加载战法列表失败: {ex.Message}");
+        }
+    }
 
     private void SetActiveTabGenerals() => SetActiveTab("generals");
     private void SetActiveTabSkills() => SetActiveTab("skills");
@@ -431,6 +578,30 @@ else
 
     private void SetActiveTab(string tab) => activeTab = tab;
 
+    private void OnTargetTypeSet(string value)
+    {
+        editingSkill.TargetType = value;
+        showTargetCount = value == "敌方群体" || value == "我军群体";
+    }
+
+    private void ToggleSkillTroopType(string type, object? value)
+    {
+        if (editingSkill == null) return;
+        if (editingSkill.TroopType == null)
+            editingSkill.TroopType = new List<string>();
+
+        bool isChecked = value as bool? ?? false;
+        if (isChecked)
+        {
+            if (!editingSkill.TroopType.Contains(type))
+                editingSkill.TroopType.Add(type);
+        }
+        else
+        {
+            editingSkill.TroopType.Remove(type);
+        }
+    }
+
     // 武将管理
     private async Task LoadGenerals()
     {
@@ -444,12 +615,19 @@ else
         }
     }
 
+    private async Task EnsureSkillsLoaded()
+    {
+        if (allSkills.Count == 0)
+            await LoadAllSkills();
+    }
+
     private void EditGeneral(General g)
     {
         editingGeneral = JsonSerializer.Deserialize<General>(JsonSerializer.Serialize(g));
         selectedImage = null;
         selectedImageName = null;
         uploadProgress = null;
+        _ = EnsureSkillsLoaded(); // 异步加载战法列表
         showGeneralEditor = true;
     }
 
@@ -459,18 +637,17 @@ else
         try
         {
             HttpResponseMessage response;
-            if (editingGeneral.Id == 0) // 新增
+            if (editingGeneral.Id == 0)
             {
                 response = await Http.PostAsJsonAsync("api/Admin/generals", editingGeneral);
             }
-            else // 更新
+            else
             {
                 response = await Http.PutAsJsonAsync($"api/Admin/generals/{editingGeneral.Id}", editingGeneral);
             }
 
             if (response.IsSuccessStatusCode)
             {
-                // 如果是新增，获取后端返回的 ID
                 if (editingGeneral.Id == 0)
                 {
                     var result = await response.Content.ReadFromJsonAsync<JsonElement>();
@@ -480,14 +657,13 @@ else
                     }
                 }
 
-                // 如果有选择的图片，则上传
                 if (selectedImage != null)
                 {
                     await UploadImageAsync(editingGeneral.Id);
                 }
 
-                await LoadGenerals();               // 刷新列表
-                CloseGeneralEditor();                // 关闭模态框
+                await LoadGenerals();
+                CloseGeneralEditor();
                 await JS.InvokeVoidAsync("alert", "保存成功");
             }
             else
@@ -523,7 +699,6 @@ else
                 var result = await response.Content.ReadFromJsonAsync<JsonElement>();
                 var fileName = result.GetProperty("fileName").GetString();
                 editingGeneral.ImageFileName = fileName;
-                // 清除选择的文件
                 selectedImage = null;
                 selectedImageName = null;
             }
@@ -572,7 +747,6 @@ else
         var file = e.File;
         if (file == null) return;
 
-        // 简单验证文件类型和大小
         if (!file.ContentType.StartsWith("image/"))
         {
             uploadProgress = "请选择图片文件";
@@ -586,7 +760,26 @@ else
 
         selectedImage = file;
         selectedImageName = file.Name;
-        uploadProgress = null; // 清除之前的进度提示
+        uploadProgress = null;
+    }
+
+    // 武将标签切换
+    private void ToggleGeneralTag(string tag, object? value)
+    {
+        if (editingGeneral == null) return;
+        if (editingGeneral.Tags == null)
+            editingGeneral.Tags = new List<string>();
+
+        bool isChecked = value as bool? ?? false;
+        if (isChecked)
+        {
+            if (!editingGeneral.Tags.Contains(tag))
+                editingGeneral.Tags.Add(tag);
+        }
+        else
+        {
+            editingGeneral.Tags.Remove(tag);
+        }
     }
 
     // 战法管理
@@ -595,6 +788,7 @@ else
         try
         {
             skills = await Http.GetFromJsonAsync<List<Skill>>("api/Admin/skills") ?? new();
+            allSkills = skills; // 同步到全局列表
         }
         catch (Exception ex)
         {
@@ -602,25 +796,85 @@ else
         }
     }
 
-    private void EditSkill(Skill s)
+    private async Task AddNewSkill()
     {
-        editingSkill = JsonSerializer.Deserialize<Skill>(JsonSerializer.Serialize(s));
+        if (allGenerals.Count == 0) await LoadAllGenerals();
+        editingSkill = new Skill
+        {
+            Id = 0,
+            Name = "",
+            Description = "",
+            Quality = "A",
+            Level = 1,
+            MaxLevel = 10,
+            TroopType = new List<string>(),
+            SkillType = "主动",
+            TriggerRate = 35,
+            Range = 3,
+            TargetType = "敌方单体",
+            TargetCount = null,
+            Tags = new List<string>(),
+            IsInnate = false,
+            OwnerGeneralId = null,
+            MaxLearnCount = 1,
+            CurrentLearnCount = 0
+        };
+        showTargetCount = false;
         showSkillEditor = true;
+    }
+
+    private async Task EditSkill(Skill s)
+    {
+        if (allGenerals.Count == 0) await LoadAllGenerals();
+        editingSkill = JsonSerializer.Deserialize<Skill>(JsonSerializer.Serialize(s));
+        showTargetCount = editingSkill.TargetType == "敌方群体" || editingSkill.TargetType == "我军群体";
+        showSkillEditor = true;
+    }
+
+    private void OnTargetTypeChanged(ChangeEventArgs e)
+    {
+        var val = e.Value?.ToString();
+        showTargetCount = val == "敌方群体" || val == "我军群体";
     }
 
     private async Task SaveSkill()
     {
         if (editingSkill == null) return;
+
+        // 标签已通过按钮直接维护在 editingSkill.Tags 中
         try
         {
-            await Http.PutAsJsonAsync($"api/Admin/skills/{editingSkill.Id}", editingSkill);
-            await LoadSkills();
-            CloseSkillEditor();
-            await JS.InvokeVoidAsync("alert", "保存成功");
+            HttpResponseMessage response;
+            if (editingSkill.Id == 0)
+            {
+                response = await Http.PostAsJsonAsync("api/Admin/skills", editingSkill);
+            }
+            else
+            {
+                response = await Http.PutAsJsonAsync($"api/Admin/skills/{editingSkill.Id}", editingSkill);
+            }
+
+            if (response.IsSuccessStatusCode)
+            {
+                if (editingSkill.Id == 0)
+                {
+                    var result = await response.Content.ReadFromJsonAsync<JsonElement>();
+                    if (result.TryGetProperty("id", out var idProp))
+                        editingSkill.Id = idProp.GetInt32();
+                }
+                await LoadSkills(); // 刷新战法列表
+                CloseSkillEditor();
+                await JS.InvokeVoidAsync("alert", "保存成功");
+            }
+            else
+            {
+                var error = await response.Content.ReadAsStringAsync();
+                await JS.InvokeVoidAsync("alert", $"保存失败：{error}");
+            }
         }
         catch (Exception ex)
         {
-            await JS.InvokeVoidAsync("alert", $"保存失败：{ex.Message}");
+            await JS.InvokeVoidAsync("alert", $"保存异常：{ex.Message}");
         }
     }
 
@@ -643,6 +897,25 @@ else
     {
         showSkillEditor = false;
         editingSkill = null;
+    }
+
+    // 战法标签切换
+    private void ToggleSkillTag(string tag, object? value)
+    {
+        if (editingSkill == null) return;
+        if (editingSkill.Tags == null)
+            editingSkill.Tags = new List<string>();
+
+        bool isChecked = value as bool? ?? false;
+        if (isChecked)
+        {
+            if (!editingSkill.Tags.Contains(tag))
+                editingSkill.Tags.Add(tag);
+        }
+        else
+        {
+            editingSkill.Tags.Remove(tag);
+        }
     }
 
     // 游戏数据
@@ -713,53 +986,7 @@ else
         selectedImage = null;
         selectedImageName = null;
         uploadProgress = null;
+        _ = EnsureSkillsLoaded(); // 异步加载战法列表
         showGeneralEditor = true;
-    }
-
-    // 根据标签返回CSS类（用于特殊样式）
-    private string GetTagClass(string tag)
-    {
-        if (tag == "大营" || tag == "中军" || tag == "前锋")
-            return "tag-special";
-        return "";
-    }
-
-    // 切换标签选中状态
-    private void ToggleTag(string tag, object? value)
-    {
-        if (editingGeneral == null) return;
-        if (editingGeneral.Tags == null)
-            editingGeneral.Tags = new List<string>();
-
-        bool isChecked = value as bool? ?? false;
-        if (isChecked)
-        {
-            if (!editingGeneral.Tags.Contains(tag))
-                editingGeneral.Tags.Add(tag);
-        }
-        else
-        {
-            editingGeneral.Tags.Remove(tag);
-        }
-    }
-
-    // 添加新标签
-    private void AddNewTag()
-    {
-        if (string.IsNullOrWhiteSpace(newTag)) return;
-        var trimmed = newTag.Trim();
-        if (!availableTags.Contains(trimmed))
-        {
-            availableTags.Add(trimmed);
-        }
-        // 同时勾选该标签
-        if (editingGeneral != null)
-        {
-            if (editingGeneral.Tags == null)
-                editingGeneral.Tags = new List<string>();
-            if (!editingGeneral.Tags.Contains(trimmed))
-                editingGeneral.Tags.Add(trimmed);
-        }
-        newTag = "";
     }
 }

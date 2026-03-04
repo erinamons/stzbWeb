@@ -55,7 +55,7 @@ public class GeneralService
         _cachedGenerals = null;
     }
 
-    public bool EquipSkill(int generalId, int targetSlot, int skillId)
+    public async Task<bool> EquipSkillAsync(int generalId, int targetSlot, int skillId)
     {
         var general = _cachedGenerals?.FirstOrDefault(g => g.Id == generalId);
         if (general == null) return false;
@@ -87,14 +87,14 @@ public class GeneralService
             int? oldSkillId = targetSlot == 1 ? general.EquippedSkillId1 : general.EquippedSkillId2;
             if (oldSkillId.HasValue)
             {
-                _playerSkillService.UnlearnSkill(oldSkillId.Value, generalId);
+                await _playerSkillService.UnlearnSkillAsync(oldSkillId.Value, generalId);
             }
 
-            if (!_playerSkillService.LearnSkill(skillId, generalId))
+            if (!await _playerSkillService.LearnSkillAsync(skillId, generalId))
             {
                 if (oldSkillId.HasValue)
                 {
-                    _playerSkillService.LearnSkill(oldSkillId.Value, generalId);
+                    await _playerSkillService.LearnSkillAsync(oldSkillId.Value, generalId);
                 }
                 return false;
             }

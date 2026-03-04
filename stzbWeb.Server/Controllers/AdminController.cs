@@ -48,14 +48,7 @@ public class AdminController : ControllerBase
         return Ok(JsonDocument.Parse(json).RootElement);
     }
 
-    [HttpPost("generals")]
-    public async Task<IActionResult> SaveGenerals([FromBody] JsonElement generals)
-    {
-        var json = JsonSerializer.Serialize(generals, new JsonSerializerOptions { WriteIndented = true });
-        await System.IO.File.WriteAllTextAsync(_generalsPath, json);
-        return Ok(new { success = true });
-    }
-
+    
     [HttpPut("generals/{id}")]
     public async Task<IActionResult> UpdateGeneral(int id, [FromBody] JsonElement updatedGeneral)
     {
@@ -89,48 +82,93 @@ public class AdminController : ControllerBase
     [HttpGet("skills")]
     public async Task<IActionResult> GetSkills()
     {
-        if (!System.IO.File.Exists(_skillsPath))
-            return Ok(new List<Skill>());
+        try
+        {
+            if (!System.IO.File.Exists(_skillsPath))
+                return Ok(new List<Skill>());
 
-        var json = await System.IO.File.ReadAllTextAsync(_skillsPath);
-        return Ok(JsonDocument.Parse(json).RootElement);
+            var json = await System.IO.File.ReadAllTextAsync(_skillsPath);
+            var skills = JsonSerializer.Deserialize<List<Skill>>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+            return Ok(skills ?? new List<Skill>());
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { error = ex.Message });
+        }
     }
 
     [HttpPost("skills")]
-    public async Task<IActionResult> SaveSkills([FromBody] JsonElement skills)
+    public async Task<IActionResult> AddSkill([FromBody] JsonElement newSkill)
     {
-        var json = JsonSerializer.Serialize(skills, new JsonSerializerOptions { WriteIndented = true });
-        await System.IO.File.WriteAllTextAsync(_skillsPath, json);
-        return Ok(new { success = true });
+        try
+        {
+            var json = await System.IO.File.ReadAllTextAsync(_skillsPath);
+            var skills = JsonSerializer.Deserialize<List<Skill>>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new List<Skill>();
+
+            var skill = JsonSerializer.Deserialize<Skill>(newSkill.GetRawText(), new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+            if (skill == null)
+                return BadRequest(new { error = "无效的战法数据" });
+
+            // 生成新 ID
+            int newId = skills.Any() ? skills.Max(s => s.Id) + 1 : 1;
+            skill.Id = newId;
+
+            skills.Add(skill);
+
+            var output = JsonSerializer.Serialize(skills, new JsonSerializerOptions { WriteIndented = true });
+            await System.IO.File.WriteAllTextAsync(_skillsPath, output);
+
+            return Ok(new { success = true, id = newId });
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { error = ex.Message });
+        }
     }
 
     [HttpPut("skills/{id}")]
     public async Task<IActionResult> UpdateSkill(int id, [FromBody] JsonElement updatedSkill)
     {
-        var json = await System.IO.File.ReadAllTextAsync(_skillsPath);
-        var skills = JsonSerializer.Deserialize<List<Skill>>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
-        var index = skills.FindIndex(s => s.Id == id);
-        if (index == -1) return NotFound();
+        try
+        {
+            var json = await System.IO.File.ReadAllTextAsync(_skillsPath);
+            var skills = JsonSerializer.Deserialize<List<Skill>>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new List<Skill>();
+            var index = skills.FindIndex(s => s.Id == id);
+            if (index == -1)
+                return NotFound(new { error = "战法不存在" });
 
-        var newSkill = JsonSerializer.Deserialize<Skill>(updatedSkill.GetRawText(), new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
-        skills[index] = newSkill;
+            var newSkill = JsonSerializer.Deserialize<Skill>(updatedSkill.GetRawText(), new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+            skills[index] = newSkill;
 
-        var output = JsonSerializer.Serialize(skills, new JsonSerializerOptions { WriteIndented = true });
-        await System.IO.File.WriteAllTextAsync(_skillsPath, output);
-        return Ok(new { success = true });
+            var output = JsonSerializer.Serialize(skills, new JsonSerializerOptions { WriteIndented = true });
+            await System.IO.File.WriteAllTextAsync(_skillsPath, output);
+            return Ok(new { success = true });
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { error = ex.Message });
+        }
     }
 
     [HttpDelete("skills/{id}")]
     public async Task<IActionResult> DeleteSkill(int id)
     {
-        var json = await System.IO.File.ReadAllTextAsync(_skillsPath);
-        var skills = JsonSerializer.Deserialize<List<Skill>>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
-        var removed = skills.RemoveAll(s => s.Id == id);
-        if (removed == 0) return NotFound();
+        try
+        {
+            var json = await System.IO.File.ReadAllTextAsync(_skillsPath);
+            var skills = JsonSerializer.Deserialize<List<Skill>>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new List<Skill>();
+            var removed = skills.RemoveAll(s => s.Id == id);
+            if (removed == 0)
+                return NotFound(new { error = "战法不存在" });
 
-        var output = JsonSerializer.Serialize(skills, new JsonSerializerOptions { WriteIndented = true });
-        await System.IO.File.WriteAllTextAsync(_skillsPath, output);
-        return Ok(new { success = true });
+            var output = JsonSerializer.Serialize(skills, new JsonSerializerOptions { WriteIndented = true });
+            await System.IO.File.WriteAllTextAsync(_skillsPath, output);
+            return Ok(new { success = true });
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { error = ex.Message });
+        }
     }
 
     // ---------- 游戏数据 ----------
@@ -219,4 +257,6 @@ public class AdminController : ControllerBase
             return StatusCode(500, new { error = ex.Message });
         }
     }
+
+
 }

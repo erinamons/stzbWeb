@@ -36,4 +36,5 @@ public class General
     public int? EquippedSkillId1 { get; set; }
     public int? EquippedSkillId2 { get; set; }
     public string? ImageFileName { get; set; }   // 添加此行
+
 }

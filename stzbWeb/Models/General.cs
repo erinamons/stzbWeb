@@ -4,22 +4,8 @@ namespace stzbWeb.Models;
 
 public class General
 {
-    // 图片相关
-    public string? ImageFileName { get; set; }  // 自定义图片文件名（如 "caocao.png"），为空则自动生成
-    public string ImageUrl
-    {
-        get
-        {
-            if (!string.IsNullOrEmpty(ImageFileName))
-                return $"/images/generals/{ImageFileName}";
+    public static string? BaseImageUrl { get; set; } // 在 Program.cs 中设置
 
-            // 如果名称、势力、兵种任一为空，或 ID 为 0，则返回默认图片
-            if (string.IsNullOrEmpty(Name) || string.IsNullOrEmpty(Force) || string.IsNullOrEmpty(ArmyType) || Id == 0)
-                return "/images/generals/default-general.jpg";
-
-            return $"/images/generals/card_{Name}_{Force}_{ArmyType}_{Id}.jpg";
-        }
-    }
     public int Id { get; set; }
     public string Name { get; set; }
     public string Force { get; set; }
@@ -49,6 +35,22 @@ public class General
     public bool IsInArmy { get; set; }
     public string ArmyPosition { get; set; }
     public List<string> Tags { get; set; } = new();
+    public string? ImageFileName { get; set; }
+
     public int? EquippedSkillId1 { get; set; }
     public int? EquippedSkillId2 { get; set; }
+
+    public string ImageUrl
+    {
+        get
+        {
+            if (!string.IsNullOrEmpty(ImageFileName))
+                return $"{BaseImageUrl}/images/generals/{ImageFileName}";
+
+            if (Id == 0 || string.IsNullOrEmpty(Name) || string.IsNullOrEmpty(Force) || string.IsNullOrEmpty(ArmyType))
+                return $"{BaseImageUrl}/images/generals/default-general.jpg";
+
+            return $"{BaseImageUrl}/images/generals/card_{Name}_{Force}_{ArmyType}_{Id}.jpg";
+        }
+    }
 }

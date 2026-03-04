@@ -1,8 +1,8 @@
 {
   "Resources": {
-    "Wood": 5000,
-    "Iron": 5000,
-    "Stone": 5000,
+    "Wood": 805000,
+    "Iron": 805000,
+    "Stone": 805000,
     "Food": 5000,
     "Jade": 168,
     "Coin": 5240,
@@ -24,7 +24,7 @@
     {
       "Id": "house",
       "Name": "\u6C11\u5C45",
-      "Level": 2,
+      "Level": 3,
       "MaxLevel": 20
     },
     {
@@ -36,7 +36,7 @@
     {
       "Id": "woodcamp",
       "Name": "\u4F10\u6728\u573A",
-      "Level": 2,
+      "Level": 3,
       "MaxLevel": 20
     },
     {
@@ -78,7 +78,7 @@
     {
       "Id": "barracks",
       "Name": "\u5175\u8425",
-      "Level": 2,
+      "Level": 3,
       "MaxLevel": 20
     }
   ]
