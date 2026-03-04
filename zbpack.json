@@ -1,5 +1,3 @@
 {
-  "dotnet": {
-    "submodule_dir": "stzbWeb"
-  }
+  "app_dir": "stzbWeb.Server"
 }
