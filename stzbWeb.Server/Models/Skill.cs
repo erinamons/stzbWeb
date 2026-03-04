@@ -21,4 +21,5 @@ public class Skill
     public int? OwnerGeneralId { get; set; }                    // 专属武将ID
     public int MaxLearnCount { get; set; }                      // 最大学习次数
     public int CurrentLearnCount { get; set; }                  // 当前已学习次数
+
 }
